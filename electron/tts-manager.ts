@@ -627,9 +627,16 @@ export function registerTtsIpc(getMainWindow: () => BrowserWindow | null): void 
       sid?: unknown;
       speed?: unknown;
       numSteps?: unknown;
+      silenceScale?: unknown;
       lang?: unknown;
       generationId?: unknown;
       cacheKey?: unknown;
+      dsp?: {
+        leadPadMs?: unknown;
+        trailPadMs?: unknown;
+        gain?: unknown;
+        warmth?: unknown;
+      };
     };
 
     const trimmed = typeof req.text === 'string' ? req.text.trim() : '';
@@ -679,9 +686,21 @@ export function registerTtsIpc(getMainWindow: () => BrowserWindow | null): void 
       typeof req.numSteps === 'number' && Number.isFinite(req.numSteps)
         ? Math.max(4, Math.min(12, Math.round(req.numSteps)))
         : 5;
+    const safeSilence =
+      typeof req.silenceScale === 'number' && Number.isFinite(req.silenceScale)
+        ? Math.round(Math.max(0.08, Math.min(0.45, req.silenceScale)) * 100) / 100
+        : 0.12;
     const safeLang = resolveSafeLang(req.lang);
     const rawSid =
       typeof req.sid === 'number' && Number.isFinite(req.sid) ? Math.round(req.sid) : 4;
+    const dspOptions = req.dsp
+      ? {
+          leadPadMs: typeof req.dsp.leadPadMs === 'number' ? req.dsp.leadPadMs : undefined,
+          trailPadMs: typeof req.dsp.trailPadMs === 'number' ? req.dsp.trailPadMs : undefined,
+          gain: typeof req.dsp.gain === 'number' ? req.dsp.gain : undefined,
+          warmth: typeof req.dsp.warmth === 'number' ? req.dsp.warmth : undefined,
+        }
+      : undefined;
 
     const task = async () => {
       if (genId > 0 && cancelledGenerationId >= genId) {
@@ -725,7 +744,7 @@ export function registerTtsIpc(getMainWindow: () => BrowserWindow | null): void 
       const safeSid = Math.max(0, Math.min(maxSpeakers - 1, rawSid));
 
       const genConfig = new sherpa.GenerationConfig({
-        silenceScale: 0.12,
+        silenceScale: safeSilence,
         speed: safeSpeed,
         sid: safeSid,
         numSteps: safeSteps,
@@ -733,7 +752,7 @@ export function registerTtsIpc(getMainWindow: () => BrowserWindow | null): void 
           lang: safeLang,
           num_steps: String(safeSteps),
           speed: String(safeSpeed),
-          silence_duration: '0.12',
+          silence_duration: String(safeSilence),
         },
       });
 
@@ -767,7 +786,7 @@ export function registerTtsIpc(getMainWindow: () => BrowserWindow | null): void 
         };
       }
 
-      const encoded = encodeTrimmedPcm16Wav(audio.samples, audio.sampleRate);
+      const encoded = encodeTrimmedPcm16Wav(audio.samples, audio.sampleRate, dspOptions);
       if (!encoded || encoded.wavBytes.byteLength <= 44) {
         return {
           ok: false,

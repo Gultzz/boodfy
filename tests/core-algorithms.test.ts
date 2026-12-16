@@ -62,6 +62,7 @@ import {
   normalizeVoiceByLang,
 } from '../src/services/audiobook-voices';
 import { encodeTrimmedPcm16Wav } from '../src/core/wav-dsp';
+import { analyzeChunkProsody } from '../src/core/audiobook-prosody';
 import { getPdfMemoryProfile, PDF_RANGE_CHUNK_SIZE } from '../src/services/pdf-stream';
 import { TRANSLATIONS } from '../src/i18n/translations';
 import type { Book, BookDrawingStroke, Chapter } from '../src/core/types';
@@ -397,6 +398,84 @@ test('Reflow paragraphs, Supertonic 3 Int8 config, DSP WAV encoder, and PDF memo
   assert.equal(encoded.wavBytes[2], 0x46); // 'F'
   assert.equal(encoded.wavBytes[3], 0x46); // 'F'
   assert.equal(encoded.wavBytes.byteLength, 44 + encoded.sampleCount * 2);
+
+  // Verify expressive dialogue/ellipsis preservation & offline prosody analyzer
+  const dialogueClean = cleanTextForNarration(
+    '— Quem está aí? — sussurrou Clara, tremendo no escuro...\nEle congelou! Então começou a rir da situação.',
+    'pt',
+  );
+  assert.ok(!dialogueClean.startsWith(','));
+  assert.ok(dialogueClean.includes('...'));
+  const dialogueChunks = splitIntoNarrationChunks(dialogueClean, { lang: 'pt' });
+  assert.ok(dialogueChunks.length >= 3);
+  assert.ok(dialogueChunks[0]!.endsWith('?'));
+
+  // Lookahead speech verb ("sussurrou Clara, tremendo no escuro...") shapes Chunk 0!
+  const whisperedQ = analyzeChunkProsody({
+    text: dialogueChunks[0]!,
+    nextText: dialogueChunks[1],
+    lang: 'pt',
+    baselineSpeed: 1.15,
+    baseSteps: 5,
+    expressiveMode: true,
+  });
+  assert.equal(whisperedQ.mood, 'suspense_whisper');
+  assert.ok(whisperedQ.speed < 1.05);
+  assert.ok(whisperedQ.dsp.trailPadMs >= 180);
+  assert.ok(whisperedQ.dsp.gain < 0.95);
+  assert.ok(!whisperedQ.ttsText.startsWith('—'));
+
+  const plainQuestion = analyzeChunkProsody({
+    text: 'Você realmente acredita nessa história?',
+    lang: 'pt',
+    baselineSpeed: 1.15,
+    baseSteps: 5,
+    expressiveMode: true,
+  });
+  assert.equal(plainQuestion.mood, 'question');
+  assert.equal(plainQuestion.numSteps, 6);
+  assert.ok(plainQuestion.dsp.trailPadMs >= 150);
+
+  const panicShout = analyzeChunkProsody({
+    text: 'Cuidado! Corra agora!',
+    lang: 'pt',
+    baselineSpeed: 1.15,
+    baseSteps: 5,
+    expressiveMode: true,
+  });
+  assert.equal(panicShout.mood, 'surprise_fear');
+  assert.equal(panicShout.numSteps, 7);
+  assert.ok(panicShout.dsp.gain > 1.05);
+
+  const humorLine = analyzeChunkProsody({
+    text: 'Ele gargalhou alto com a piada engraçada.',
+    lang: 'pt',
+    baselineSpeed: 1.15,
+    baseSteps: 5,
+    expressiveMode: true,
+  });
+  assert.equal(humorLine.mood, 'humor_joy');
+
+  const sadLine = analyzeChunkProsody({
+    text: 'Ela suspirou com lágrimas nos olhos e disse adeus.',
+    lang: 'pt',
+    baselineSpeed: 1.15,
+    baseSteps: 5,
+    expressiveMode: true,
+  });
+  assert.equal(sadLine.mood, 'sad_reflective');
+  assert.ok(sadLine.speed < 1.06);
+
+  const disabledExpressive = analyzeChunkProsody({
+    text: 'Cuidado! Corra agora!',
+    lang: 'pt',
+    baselineSpeed: 1.15,
+    baseSteps: 5,
+    expressiveMode: false,
+  });
+  assert.equal(disabledExpressive.mood, 'neutral');
+  assert.equal(disabledExpressive.speed, 1.15);
+  assert.equal(disabledExpressive.numSteps, 5);
 
   assert.equal(PDF_RANGE_CHUNK_SIZE, 262_144);
   assert.equal(getPdfMemoryProfile(10 * 1024 * 1024).maxCache, 5);

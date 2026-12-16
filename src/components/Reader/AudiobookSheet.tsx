@@ -25,7 +25,18 @@ import {
 import { useAudiobookStore } from '@/stores/useAudiobookStore';
 import { useTranslation } from '@/stores/useI18nStore';
 import type { AudiobookLangMode, AudiobookSleepTimer, SupertonicLang } from '@/types';
+import type { NarrationMood } from '@/core/audiobook-prosody';
+import type { TranslationKey } from '@/i18n/translations';
 import './AudiobookSheet.css';
+
+const MOOD_LABEL_KEY: Partial<Record<NarrationMood, TranslationKey>> = {
+  question: 'audiobook.mood.question',
+  surprise_fear: 'audiobook.mood.surprise',
+  suspense_whisper: 'audiobook.mood.suspense',
+  humor_joy: 'audiobook.mood.humor',
+  sad_reflective: 'audiobook.mood.sad',
+  dialogue: 'audiobook.mood.dialogue',
+};
 
 interface AudiobookSheetProps {
   bookTitle: string;
@@ -84,6 +95,7 @@ export function AudiobookSheet({
   const currentChunkIndex = useAudiobookStore((s) => s.currentChunkIndex);
   const totalChunks = useAudiobookStore((s) => s.totalChunks);
   const currentChunkText = useAudiobookStore((s) => s.currentChunkText);
+  const currentMood = useAudiobookStore((s) => s.currentMood);
   const detectedLang = useAudiobookStore((s) => s.detectedLang);
   const sleepTimer = useAudiobookStore((s) => s.sleepTimer);
   const sleepRemainingSeconds = useAudiobookStore((s) => s.sleepRemainingSeconds);
@@ -99,6 +111,7 @@ export function AudiobookSheet({
   const setSpeed = useAudiobookStore((s) => s.setSpeed);
   const setQualitySteps = useAudiobookStore((s) => s.setQualitySteps);
   const setAutoAdvancePages = useAudiobookStore((s) => s.setAutoAdvancePages);
+  const setExpressiveMode = useAudiobookStore((s) => s.setExpressiveMode);
   const setSleepTimer = useAudiobookStore((s) => s.setSleepTimer);
   const togglePlayPause = useAudiobookStore((s) => s.togglePlayPause);
   const prevChunk = useAudiobookStore((s) => s.prevChunk);
@@ -302,6 +315,11 @@ export function AudiobookSheet({
                         total: Math.max(1, totalChunks),
                       })}`}
                 </span>
+                {settings.expressiveMode && MOOD_LABEL_KEY[currentMood] && (
+                  <span className={`audiobook-mood-pill mood-${currentMood}`}>
+                    {t(MOOD_LABEL_KEY[currentMood]!)}
+                  </span>
+                )}
                 {sleepRemainingSeconds !== null && (
                   <span className="audiobook-sleep-pill">
                     <Moon size={11} /> {formatCountdown(sleepRemainingSeconds)}
@@ -376,7 +394,7 @@ export function AudiobookSheet({
             </div>
           </div>
 
-          {/* Qualidade (Rápido 5 / Estúdio 8) & Virar Página */}
+          {/* Qualidade (Rápido 5 / Estúdio 8) & Entonação Expressiva & Virar Página */}
           <div className="audiobook-section audiobook-row-split">
             <div className="audiobook-half">
               <span className="audiobook-section-label">{t('audiobook.quality')}</span>
@@ -401,19 +419,35 @@ export function AudiobookSheet({
             </div>
 
             <div className="audiobook-half">
-              <span className="audiobook-section-label">{t('audiobook.autoAdvance')}</span>
+              <span className="audiobook-section-label">{t('audiobook.expressive')}</span>
               <button
                 type="button"
-                className={`audiobook-toggle-btn ${settings.autoAdvancePages ? 'active' : ''}`}
-                onClick={() => void setAutoAdvancePages(!settings.autoAdvancePages)}
+                disabled={isSynthesizing}
+                className={`audiobook-toggle-btn ${settings.expressiveMode ? 'active' : ''}`}
+                onClick={() => void setExpressiveMode(!settings.expressiveMode)}
               >
                 <span>
-                  {settings.autoAdvancePages
+                  {settings.expressiveMode
                     ? t('audiobook.autoAdvanceOn')
                     : t('audiobook.autoAdvanceOff')}
                 </span>
               </button>
             </div>
+          </div>
+
+          <div className="audiobook-section audiobook-inline-toggle">
+            <span className="audiobook-section-label">{t('audiobook.autoAdvance')}</span>
+            <button
+              type="button"
+              className={`audiobook-toggle-btn compact ${settings.autoAdvancePages ? 'active' : ''}`}
+              onClick={() => void setAutoAdvancePages(!settings.autoAdvancePages)}
+            >
+              <span>
+                {settings.autoAdvancePages
+                  ? t('audiobook.autoAdvanceOn')
+                  : t('audiobook.autoAdvanceOff')}
+              </span>
+            </button>
           </div>
 
           {/* Timer para dormir */}

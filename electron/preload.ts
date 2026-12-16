@@ -72,10 +72,17 @@ const api = {
     sid: number;
     speed?: number;
     numSteps: number;
+    silenceScale?: number;
     lang: string;
     generationId: number;
     cacheKey?: string;
     priority?: 'playback' | 'preload';
+    dsp?: {
+      leadPadMs?: number;
+      trailPadMs?: number;
+      gain?: number;
+      warmth?: number;
+    };
   }): Promise<{
     ok: boolean;
     cancelled?: boolean;

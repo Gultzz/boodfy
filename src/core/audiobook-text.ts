@@ -305,9 +305,12 @@ export function cleanTextForNarration(
         currentPara = [];
       }
     } else {
-      if (/^[•▪▸►◦‣–—-]\s+/.test(line) && currentPara.length > 0) {
+      if (/^[—–]\s*/.test(line) && currentPara.length > 0) {
         paragraphs.push(currentPara.join(' '));
-        currentPara = [line.replace(/^[•▪▸►◦‣–—-]\s+/, '')];
+        currentPara = [line];
+      } else if (/^[•▪▸►◦‣-]\s+/.test(line) && currentPara.length > 0) {
+        paragraphs.push(currentPara.join(' '));
+        currentPara = [line.replace(/^[•▪▸►◦‣-]\s+/, '')];
       } else {
         currentPara.push(line.replace(/^[•▪▸►◦‣]\s+/, ''));
       }
@@ -327,14 +330,19 @@ export function cleanTextForNarration(
     text = normalizeBrazilianPortugueseForTts(text);
   }
 
-  // Normalize typographic quotes, dashes, and ellipses for smooth phrasing
+  // Preserve ellipses (...) for suspense/hesitation prosody & clean dialogue dashes without broken leading commas
   text = text
     .replace(/[“”«»]/g, '"')
     .replace(/[‘’`´]/g, "'")
-    .replace(/\u2026|\.{3,}/g, '.')
-    .replace(/\s*[—–]\s*/g, ', ')
+    .replace(/\u2026|\.{3,}/g, '...')
+    // Separate narrator tags after dialogue punctuation: "— Quem está aí? — perguntou" -> "— Quem está aí?\nperguntou"
+    .replace(/([?!]|\.\.\.)\s*[—–]\s+(?=[\p{L}])/gu, '$1\n')
+    // Preserve dialogue-opening em-dash at paragraph/line starts cleanly ("— Texto")
+    .replace(/(^|\n)\s*[—–]\s*/g, '$1— ')
+    // Mid-sentence parenthetical dashes become clean natural comma pauses
+    .replace(/([^\n\s])\s*[—–]\s*([^\n\s])/g, '$1, $2')
     .replace(/\s+([,.;:!?])/g, '$1')
-    .replace(/([,.;:!?])([^\s\d"'”’)\]])/g, '$1 $2')
+    .replace(/([,.;:!?])([^\s\d."”’)\]])/g, '$1 $2')
     .replace(/[ \t]{2,}/g, ' ')
     .replace(/\n{3,}/g, '\n\n')
     .trim();
@@ -362,17 +370,26 @@ function splitParagraphIntoSentences(paragraph: string): string[] {
 
   for (let i = 0; i < paragraph.length; i++) {
     const ch = paragraph[i];
-    const isTerminator = ch === '.' || ch === '!' || ch === '?' || ch === ';';
+    const isEllipsis =
+      ch === '.' && paragraph[i + 1] === '.' && paragraph[i + 2] === '.';
+    const isTerminator = ch === '.' || ch === '!' || ch === '?' || ch === ';' || ch === '\n';
     if (!isTerminator) continue;
 
-    if (ch === '.') {
+    if (ch === '\n') {
+      const piece = paragraph.slice(start, i).trim();
+      if (piece) sentences.push(piece);
+      start = i + 1;
+      continue;
+    }
+
+    if (ch === '.' && !isEllipsis) {
       const prev = i > 0 ? paragraph[i - 1] : '';
       const next = i + 1 < paragraph.length ? paragraph[i + 1] : '';
       if (/\d/.test(prev) && /\d/.test(next)) continue;
       if (isAbbreviationBeforePeriod(paragraph, i)) continue;
     }
 
-    let end = i + 1;
+    let end = isEllipsis ? i + 3 : i + 1;
     while (end < paragraph.length && /[.!?"'”’)\]]/.test(paragraph[end])) {
       end++;
     }
@@ -483,11 +500,24 @@ export function splitIntoNarrationChunks(
     buffer = '';
   };
 
+  const hasStrongInflection = (s: string): boolean => /[?!]["'”’)\]]*$/.test(s) || /\.\.\.["'”’)\]]*$/.test(s);
+  const startsDialogue = (s: string): boolean => /^—\s*/.test(s) || /^"/.test(s);
+
   for (const unit of atomicUnits) {
     const goal = chunks.length === 0 ? firstTarget : targetLength;
     const candidate = buffer ? `${buffer} ${unit.text}` : unit.text;
+    const unitIsExpressive = hasStrongInflection(unit.text) || startsDialogue(unit.text);
+    const bufferIsExpressive = Boolean(buffer) && hasStrongInflection(buffer);
 
     if (!buffer) {
+      buffer = unit.text;
+    } else if (
+      // Isolate questions, exclamations, ellipses, and dialogue starts into clean prosodic beats
+      // so Supertonic 3 delivers full rising pitch on "?" and full emotional energy on "!"
+      (bufferIsExpressive && buffer.length >= 4) ||
+      (unitIsExpressive && buffer.length >= 24)
+    ) {
+      flush();
       buffer = unit.text;
     } else if (candidate.length <= goal) {
       buffer = candidate;
@@ -498,7 +528,10 @@ export function splitIntoNarrationChunks(
       buffer = unit.text;
     }
 
-    if (unit.paragraphBreakAfter && buffer.length >= Math.floor(goal * 0.55)) {
+    if (
+      (unit.paragraphBreakAfter && buffer.length >= Math.floor(goal * 0.55)) ||
+      (hasStrongInflection(buffer) && buffer.length >= 4)
+    ) {
       flush();
     }
   }

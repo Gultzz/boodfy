@@ -29,6 +29,8 @@ export interface AudiobookSettings {
   /** Diffusion steps: 5 = Fast (always default on app open), 8 = Studio (not persisted at 8) */
   qualitySteps: AudiobookQualitySteps;
   autoAdvancePages: boolean;
+  /** Offline expressive intonation & emotion prosody modulation (default true) */
+  expressiveMode: boolean;
 }
 
 export interface SupertonicVoiceOption {

@@ -7,6 +7,7 @@ import {
   mapAppLanguageToSupertonic,
   splitIntoNarrationChunks,
 } from '@/core/audiobook-text';
+import { analyzeChunkProsody, type NarrationMood } from '@/core/audiobook-prosody';
 import {
   AUDIOBOOK_BASELINE_SPEED,
   DEFAULT_QUALITY_STEPS,
@@ -214,6 +215,7 @@ interface AudiobookState {
   totalChunks: number;
   readyChunksCount: number;
   currentChunkText: string;
+  currentMood: NarrationMood;
   detectedLang: SupertonicLang;
   estimatedPageSeconds: number;
   engineUsed: 'supertonic-3' | 'web-speech-fallback';
@@ -239,6 +241,7 @@ interface AudiobookState {
   setSpeed: (speed: number) => Promise<void>;
   setQualitySteps: (steps: AudiobookQualitySteps) => Promise<void>;
   setAutoAdvancePages: (enabled: boolean) => Promise<void>;
+  setExpressiveMode: (enabled: boolean) => Promise<void>;
   setSleepTimer: (timer: AudiobookSleepTimer) => void;
 
   startForPage: (ctx: ActiveBookContext, page: number) => Promise<void>;
@@ -265,8 +268,8 @@ export const useAudiobookStore = create<AudiobookState>((set, get) => {
 
   const buildConfigSignature = (lang: SupertonicLang): string => {
     const sid = getVoiceSidForLang(lang);
-    const steps = get().settings.qualitySteps;
-    return `s3_${lang}_v${sid}_q${steps}`;
+    const { qualitySteps, expressiveMode } = get().settings;
+    return `s3_${lang}_v${sid}_q${qualitySteps}_e${expressiveMode ? 1 : 0}`;
   };
 
   const buildChunkCacheKey = (
@@ -389,16 +392,28 @@ export const useAudiobookStore = create<AudiobookState>((set, get) => {
     const text = bundle.chunks[chunkIdx];
     if (!text) return null;
 
+    const prosody = analyzeChunkProsody({
+      text,
+      prevText: bundle.chunks[chunkIdx - 1],
+      nextText: bundle.chunks[chunkIdx + 1],
+      lang: bundle.lang,
+      baselineSpeed: AUDIOBOOK_BASELINE_SPEED,
+      baseSteps: bundle.qualitySteps,
+      expressiveMode: get().settings.expressiveMode,
+    });
+
     try {
       const res = await window.electronAPI.ttsSynthesize({
-        text,
+        text: prosody.ttsText,
         sid: bundle.sid,
-        speed: AUDIOBOOK_BASELINE_SPEED, // Synthesized natively at 1.15x (zero time-stretching at 1.0x UI!)
-        numSteps: bundle.qualitySteps,
+        speed: prosody.speed,
+        numSteps: prosody.numSteps,
+        silenceScale: prosody.silenceScale,
         lang: bundle.lang,
         generationId: gen,
         cacheKey: buildChunkCacheKey(bundle, chunkIdx, isNextBuffer),
         priority,
+        dsp: prosody.dsp,
       });
 
       if (gen !== sessionGen || res.cancelled) return null;
@@ -572,6 +587,15 @@ export const useAudiobookStore = create<AudiobookState>((set, get) => {
     const uiSpeed = clampAudiobookSpeed(get().settings.speed);
     const realSpeed = computeRealSpokenSpeed(uiSpeed);
     const hasCached = bundle.ramUrls.has(chunkIdx) || bundle.diskUrls.has(chunkIdx);
+    const prosodyPreview = analyzeChunkProsody({
+      text,
+      prevText: bundle.chunks[chunkIdx - 1],
+      nextText: bundle.chunks[chunkIdx + 1],
+      lang: bundle.lang,
+      baselineSpeed: AUDIOBOOK_BASELINE_SPEED,
+      baseSteps: bundle.qualitySteps,
+      expressiveMode: get().settings.expressiveMode,
+    });
 
     set({
       sessionActive: true,
@@ -581,7 +605,8 @@ export const useAudiobookStore = create<AudiobookState>((set, get) => {
       currentChunkIndex: chunkIdx,
       totalChunks: bundle.chunks.length,
       readyChunksCount: bundle.diskUrls.size,
-      currentChunkText: text,
+      currentChunkText: prosodyPreview.ttsText,
+      currentMood: prosodyPreview.mood,
       detectedLang: bundle.lang,
       estimatedPageSeconds: estimateNarrationSeconds(bundle.chunks.join(' '), realSpeed),
       error: null,
@@ -768,6 +793,7 @@ export const useAudiobookStore = create<AudiobookState>((set, get) => {
     totalChunks: 0,
     readyChunksCount: 0,
     currentChunkText: '',
+    currentMood: 'neutral',
     detectedLang: 'pt',
     estimatedPageSeconds: 0,
     engineUsed: 'web-speech-fallback',
@@ -982,6 +1008,11 @@ export const useAudiobookStore = create<AudiobookState>((set, get) => {
       }
     },
 
+    setExpressiveMode: async (expressiveMode) => {
+      if (get().isSynthesizing) return;
+      await get().updateSettings({ expressiveMode }, { resynthesize: true });
+    },
+
     setSleepTimer: (timer) => {
       clearSleepInterval();
       if (timer === 'off') {
@@ -1145,6 +1176,7 @@ export const useAudiobookStore = create<AudiobookState>((set, get) => {
         totalChunks: 0,
         readyChunksCount: 0,
         currentChunkText: '',
+        currentMood: 'neutral',
         sleepTimer: 'off',
         sleepRemainingSeconds: null,
         error: null,

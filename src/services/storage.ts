@@ -38,6 +38,7 @@ export const DEFAULT_AUDIOBOOK_SETTINGS: AudiobookSettings = {
   speed: 1.0,
   qualitySteps: DEFAULT_QUALITY_STEPS, // Always starts in Fast mode (5 steps) on app launch
   autoAdvancePages: true,
+  expressiveMode: true,
 };
 
 const DEFAULT_LIBRARY: Library = { books: [], watchFolder: null, tags: [], tagColors: {} };
@@ -131,6 +132,7 @@ export const storage = {
       // Per Boodfy mobile spec: qualitySteps intentionally always starts at 5 (Fast) on app launch
       qualitySteps: DEFAULT_QUALITY_STEPS,
       autoAdvancePages: rawAb?.autoAdvancePages ?? DEFAULT_AUDIOBOOK_SETTINGS.autoAdvancePages,
+      expressiveMode: rawAb?.expressiveMode ?? DEFAULT_AUDIOBOOK_SETTINGS.expressiveMode,
     };
     return {
       ...DEFAULT_SETTINGS,
