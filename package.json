@@ -18,16 +18,19 @@
     "format": "prettier --write \"src/**/*.{ts,tsx,css}\" \"electron/**/*.ts\"",
     "format:check": "prettier --check \"src/**/*.{ts,tsx,css}\" \"electron/**/*.ts\"",
     "typecheck": "tsc --noEmit",
+    "test": "node tests/run-tests.mjs",
     "check-all": "npm run typecheck && npm run lint"
   },
   "dependencies": {
     "@fontsource-variable/inter": "^5.3.0",
+    "@phosphor-icons/react": "^2.1.10",
     "@tanstack/react-virtual": "^3.14.22",
     "lucide-react": "^0.468.0",
     "pdfjs-dist": "4.8.69",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
     "react-pdf": "^9.2.1",
+    "sherpa-onnx-node": "^2.0.4",
     "zustand": "^5.0.16"
   },
   "devDependencies": {
@@ -58,6 +61,10 @@
     "files": [
       "dist/**/*",
       "dist-electron/**/*"
+    ],
+    "asarUnpack": [
+      "node_modules/sherpa-onnx-node/**/*",
+      "node_modules/sherpa-onnx-*/**/*"
     ],
     "win": {
       "target": [

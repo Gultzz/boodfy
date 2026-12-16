@@ -30,7 +30,7 @@
   color: hsl(25 95% 45%);
 }
 
-.dark .reading-streak-badge.active {
+[data-theme='dark'] .reading-streak-badge.active {
   color: hsl(35 100% 60%);
   background: linear-gradient(135deg, hsl(32 95% 50% / 0.2), hsl(15 90% 50% / 0.2));
   border-color: hsl(32 95% 50% / 0.5);
@@ -46,7 +46,7 @@
   filter: drop-shadow(0 0 4px hsl(32 95% 50% / 0.5));
 }
 
-.dark .reading-streak-badge.active .streak-flame {
+[data-theme='dark'] .reading-streak-badge.active .streak-flame {
   color: hsl(35 100% 55%);
 }
 
@@ -109,18 +109,48 @@
 }
 
 .streak-status-msg.done {
-  color: hsl(142 70% 40%);
-}
-
-.dark .streak-status-msg.done {
-  color: hsl(142 70% 55%);
+  color: var(--success);
 }
 
 .streak-status-msg.pending {
-  color: hsl(35 90% 45%);
+  color: var(--warning);
 }
 
-.dark .streak-status-msg.pending {
-  color: hsl(35 95% 60%);
+.streak-week-strip {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 6px;
+  margin-bottom: 12px;
+}
+
+.streak-week-day {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+}
+
+.streak-week-dot {
+  width: 22px;
+  height: 22px;
+  border-radius: 8px;
+  background-color: var(--surface-elevated);
+  border: 1px solid var(--border);
+  transition:
+    transform 240ms cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 200ms ease;
+}
+
+.streak-week-dot.active {
+  background-color: var(--success);
+  border-color: var(--success);
+  box-shadow: 0 2px 8px rgba(16, 185, 129, 0.32);
+}
+
+.streak-week-label {
+  font-size: 10px;
+  font-weight: 600;
+  color: var(--text-muted);
+  text-transform: capitalize;
 }
 

@@ -3,6 +3,7 @@ import {
   BookOpen,
   Bookmark,
   GraduationCap,
+  Headphones,
   NotebookPen,
   Pencil,
   MapPin,
@@ -10,7 +11,7 @@ import {
   Trash2,
   Tag,
   MonitorUp,
-} from 'lucide-react';
+} from '@/components/icons';
 import { libraryService } from '@/services/library-service';
 import { useTranslation } from '@/stores/useI18nStore';
 import type { Book } from '@/types';
@@ -22,6 +23,7 @@ interface BookContextMenuProps {
   y: number;
   onClose: () => void;
   onOpenBook: (book: Book) => void;
+  onOpenAudiobook?: (book: Book) => void;
   onOpenNotebook: (book: Book) => void;
   onOpenBookmarks: (book: Book) => void;
   onOpenStudy: (book: Book) => void;
@@ -38,6 +40,7 @@ export function BookContextMenu({
   y,
   onClose,
   onOpenBook,
+  onOpenAudiobook,
   onOpenNotebook,
   onOpenBookmarks,
   onOpenStudy,
@@ -108,6 +111,21 @@ export function BookContextMenu({
           <BookOpen size={14} />
           {t('menu.continueReading')}
         </button>
+
+        {onOpenAudiobook && (
+          <button
+            type="button"
+            className="context-menu-item"
+            onClick={(e) => {
+              e.stopPropagation();
+              onClose();
+              onOpenAudiobook(book);
+            }}
+          >
+            <Headphones size={14} />
+            {t('menu.audiobook')}
+          </button>
+        )}
 
         <button
           type="button"

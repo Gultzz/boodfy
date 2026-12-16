@@ -1,4 +1,4 @@
-import { FileWarning, BookOpen, MoreVertical, GraduationCap } from 'lucide-react';
+import { FileWarning, BookOpen, MoreVertical, GraduationCap } from '@/components/icons';
 import { useState, useEffect } from 'react';
 import { useLibraryStore } from '@/stores/useLibraryStore';
 import { useTranslation } from '@/stores/useI18nStore';

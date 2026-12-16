@@ -1,5 +1,6 @@
-import { FileWarning, BookOpen, MoreVertical, GraduationCap } from 'lucide-react';
-import { useState, useEffect } from 'react';
+import { FileWarning, BookOpen, MoreVertical, GraduationCap } from '@/components/icons';
+import { useState, useEffect, useMemo } from 'react';
+import { getAppBookMetrics } from '@/lib/book-metrics';
 import { useLibraryStore } from '@/stores/useLibraryStore';
 import { useTranslation } from '@/stores/useI18nStore';
 import { TAG_COLORS, resolveTagColor } from '@/lib/colors';
@@ -30,13 +31,14 @@ export function BookCard({
     window.electronAPI.fileExists(book.filePath).then(setFileAvailable);
   }, [book.filePath]);
 
-  const progress = book.totalPages > 0 ? Math.round((book.currentPage / book.totalPages) * 100) : 0;
+  const metrics = useMemo(() => getAppBookMetrics(book), [book]);
+  const progress = book.totalPages > 0 ? metrics.percent : 0;
 
   const statusLabel = {
-    'not-started': t('library.status.notStarted'),
+    unread: t('library.status.notStarted'),
     reading: t('library.status.reading'),
     completed: t('library.status.completed'),
-  }[book.status];
+  }[metrics.status];
 
   const formatDate = (date: string | null) => {
     if (!date) return null;

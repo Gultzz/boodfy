@@ -1,0 +1,283 @@
+/* ==========================================================================
+   Boodfy Phosphor Icon System & 60/120 FPS GPU Animated Icons
+   Strictly GPU-composited transform/opacity animations with full
+   prefers-reduced-motion accessibility support.
+   ========================================================================== */
+
+.boodfy-icon {
+  display: inline-block;
+  flex-shrink: 0;
+  vertical-align: middle;
+}
+
+.boodfy-icon-duotone [opacity='0.2'] {
+  opacity: var(--boodfy-duotone-opacity, 0.22);
+}
+
+.boodfy-anim-wrap {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  will-change: transform;
+}
+
+/* Flame: organic breathing & gentle sway */
+.boodfy-anim-flame.is-active {
+  animation: boodfyFlameBreath 2.1s ease-in-out infinite;
+  transform-origin: center 75%;
+}
+
+@keyframes boodfyFlameBreath {
+  0%,
+  100% {
+    transform: scale(0.98) rotate(-3.5deg);
+  }
+  50% {
+    transform: scale(1.09) rotate(4deg);
+  }
+}
+
+/* Bookmark: tactile ribbon-drop pop when saved */
+.boodfy-anim-bookmark.is-popping {
+  animation: boodfyBookmarkPop 380ms cubic-bezier(0.22, 1.35, 0.36, 1);
+}
+
+@keyframes boodfyBookmarkPop {
+  0% {
+    transform: translateY(0) scale(1);
+  }
+  30% {
+    transform: translateY(-3.5px) scale(1.22);
+  }
+  65% {
+    transform: translateY(1.5px) scale(0.96);
+  }
+  100% {
+    transform: translateY(0) scale(1);
+  }
+}
+
+/* Highlighter: tilts into writing posture when active */
+.boodfy-anim-highlighter {
+  transition: transform 240ms cubic-bezier(0.22, 1.35, 0.36, 1);
+}
+
+.boodfy-anim-highlighter.is-active {
+  transform: rotate(-14deg) scale(1.1);
+}
+
+/* Brain: calm neural breathe while quiz is generating */
+.boodfy-anim-brain.is-pulsing {
+  animation: boodfyBrainPulse 1.36s ease-in-out infinite;
+}
+
+@keyframes boodfyBrainPulse {
+  0%,
+  100% {
+    transform: scale(0.95);
+  }
+  50% {
+    transform: scale(1.13);
+  }
+}
+
+/* Trophy: celebratory shimmer-tilt on reveal */
+.boodfy-anim-trophy {
+  animation: boodfyTrophyReveal 460ms cubic-bezier(0.22, 1.3, 0.36, 1) both;
+}
+
+@keyframes boodfyTrophyReveal {
+  0% {
+    transform: scale(0.84) rotate(-8deg);
+  }
+  45% {
+    transform: scale(1.12) rotate(7deg);
+  }
+  75% {
+    transform: scale(1) rotate(-3deg);
+  }
+  100% {
+    transform: scale(1) rotate(0deg);
+  }
+}
+
+/* Refresh: crisp continuous 360deg spin */
+.boodfy-anim-refresh.is-spinning {
+  animation: boodfySpin 850ms linear infinite;
+}
+
+@keyframes boodfySpin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* Cloud Download: gentle vertical bobbing */
+.boodfy-anim-cloud.is-bobbing {
+  animation: boodfyCloudBob 1.8s ease-in-out infinite;
+}
+
+@keyframes boodfyCloudBob {
+  0%,
+  100% {
+    transform: translateY(-1.5px);
+  }
+  50% {
+    transform: translateY(2.5px);
+  }
+}
+
+/* Quiz Outcome: hit pop / miss wobble */
+.boodfy-anim-outcome.is-hit {
+  animation: boodfyOutcomeHit 340ms cubic-bezier(0.22, 1.35, 0.36, 1) both;
+}
+
+@keyframes boodfyOutcomeHit {
+  0% {
+    transform: scale(0.6);
+  }
+  55% {
+    transform: scale(1.18);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+.boodfy-anim-outcome.is-miss {
+  animation: boodfyOutcomeMiss 340ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes boodfyOutcomeMiss {
+  0% {
+    transform: scale(0.7) rotate(0deg);
+  }
+  25% {
+    transform: scale(1.12) rotate(-12deg);
+  }
+  55% {
+    transform: scale(1.06) rotate(10deg);
+  }
+  100% {
+    transform: scale(1) rotate(0deg);
+  }
+}
+
+/* Headphones: subtle rhythmic pulse while active */
+.boodfy-anim-headphones.is-active {
+  animation: boodfyHeadphonesPulse 1.28s ease-in-out infinite;
+}
+
+@keyframes boodfyHeadphonesPulse {
+  0%,
+  100% {
+    transform: scale(0.96);
+  }
+  50% {
+    transform: scale(1.1);
+  }
+}
+
+/* 4-bar organic audio equalizer (100% GPU scaleY) */
+.boodfy-eq-row {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.boodfy-eq-bar {
+  display: block;
+  transform-origin: center center;
+  will-change: transform;
+  transform: scaleY(0.28);
+  transition: transform 180ms ease-out;
+}
+
+.boodfy-eq-row.is-active .boodfy-eq-bar:nth-child(1) {
+  animation: boodfyEqBar1 740ms ease-in-out infinite;
+}
+
+.boodfy-eq-row.is-active .boodfy-eq-bar:nth-child(2) {
+  animation: boodfyEqBar2 900ms ease-in-out infinite;
+}
+
+.boodfy-eq-row.is-active .boodfy-eq-bar:nth-child(3) {
+  animation: boodfyEqBar3 640ms ease-in-out infinite;
+}
+
+.boodfy-eq-row.is-active .boodfy-eq-bar:nth-child(4) {
+  animation: boodfyEqBar4 820ms ease-in-out infinite;
+}
+
+@keyframes boodfyEqBar1 {
+  0%,
+  100% {
+    transform: scaleY(0.28);
+  }
+  50% {
+    transform: scaleY(0.85);
+  }
+}
+
+@keyframes boodfyEqBar2 {
+  0%,
+  100% {
+    transform: scaleY(0.34);
+  }
+  50% {
+    transform: scaleY(1);
+  }
+}
+
+@keyframes boodfyEqBar3 {
+  0%,
+  100% {
+    transform: scaleY(0.24);
+  }
+  50% {
+    transform: scaleY(0.92);
+  }
+}
+
+@keyframes boodfyEqBar4 {
+  0%,
+  100% {
+    transform: scaleY(0.3);
+  }
+  50% {
+    transform: scaleY(0.78);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .boodfy-anim-flame,
+  .boodfy-anim-bookmark,
+  .boodfy-anim-brain,
+  .boodfy-anim-trophy,
+  .boodfy-anim-refresh,
+  .boodfy-anim-cloud,
+  .boodfy-anim-outcome,
+  .boodfy-anim-headphones,
+  .boodfy-eq-bar {
+    animation: none !important;
+    transition: none !important;
+  }
+
+  .boodfy-eq-row.is-active .boodfy-eq-bar:nth-child(1) {
+    transform: scaleY(0.6);
+  }
+  .boodfy-eq-row.is-active .boodfy-eq-bar:nth-child(2) {
+    transform: scaleY(0.95);
+  }
+  .boodfy-eq-row.is-active .boodfy-eq-bar:nth-child(3) {
+    transform: scaleY(0.72);
+  }
+  .boodfy-eq-row.is-active .boodfy-eq-bar:nth-child(4) {
+    transform: scaleY(0.5);
+  }
+}

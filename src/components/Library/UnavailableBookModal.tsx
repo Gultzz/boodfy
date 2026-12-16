@@ -1,4 +1,4 @@
-import { FileWarning, MapPin, Trash2 } from 'lucide-react';
+import { FileWarning, MapPin, Trash2 } from '@/components/icons';
 import { Button } from '@/components/ui/button';
 import type { Book } from '@/types';
 

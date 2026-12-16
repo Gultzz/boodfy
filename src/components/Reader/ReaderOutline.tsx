@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import type { PDFDocumentProxy } from 'pdfjs-dist';
-import { ListOrdered, X } from 'lucide-react';
+import { ListOrdered, X } from '@/components/icons';
 import type { Chapter } from '@/types';
 import { buildChapters, chapterForPage } from '@/services/study-chapters';
 import { ChapterOutlineList } from '@/components/common/ChapterOutlineList';

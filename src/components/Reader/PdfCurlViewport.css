@@ -1,0 +1,320 @@
+.pdf-curl-viewport {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  padding: 24px;
+  position: relative;
+  user-select: none;
+  touch-action: none;
+  transition: background-color 180ms ease;
+}
+
+.pdf-curl-viewport.is-draw-mode {
+  cursor: crosshair;
+}
+
+.pdf-curl-viewport.is-pan-mode {
+  cursor: grab;
+}
+
+.pdf-curl-viewport.is-grabbing {
+  cursor: grabbing;
+}
+
+.pdf-curl-viewport.is-hl-mode {
+  cursor: text;
+}
+
+.pdf-zoom-stage {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transform-origin: center center;
+  will-change: transform;
+}
+
+.pdf-page-wrap {
+  position: relative;
+  border-radius: 4px;
+  overflow: visible;
+  will-change: transform;
+  transition: opacity 150ms ease;
+}
+
+.pdf-page-wrap.is-reduced-fade {
+  opacity: 0.35;
+}
+
+/* Z:1 — Under layer (next/previous page revealed underneath) */
+.curl-under-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  border-radius: 4px;
+  overflow: hidden;
+  visibility: hidden;
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* Z:2 — Cast shadow onto revealed page (78px) */
+.curl-cast-shadow {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 78px;
+  z-index: 2;
+  pointer-events: none;
+  opacity: 0;
+  transform-origin: left center;
+  will-change: transform, opacity;
+  background: linear-gradient(
+    90deg,
+    rgba(0, 0, 0, 0.34) 0%,
+    rgba(0, 0, 0, 0.16) 28%,
+    rgba(0, 0, 0, 0.05) 62%,
+    rgba(0, 0, 0, 0) 100%
+  );
+}
+
+/* Z:3 — Counter-translate clip & front face */
+.curl-front-clip {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  overflow: hidden;
+  border-radius: 4px;
+  will-change: transform;
+}
+
+.curl-front-face {
+  position: absolute;
+  inset: 0;
+  will-change: transform;
+}
+
+.pdf-layer-canvas {
+  position: absolute;
+  inset: 0;
+  display: block;
+  pointer-events: none;
+}
+
+.curl-front-fold-shade {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 34px;
+  z-index: 6;
+  pointer-events: none;
+  opacity: 0;
+  will-change: transform, opacity;
+  background: linear-gradient(
+    90deg,
+    rgba(0, 0, 0, 0) 0%,
+    rgba(0, 0, 0, 0.06) 55%,
+    rgba(0, 0, 0, 0.16) 100%
+  );
+}
+
+/* Z:4 — Shadow under curled flap (26px) */
+.curl-flap-under-shadow {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 26px;
+  z-index: 4;
+  pointer-events: none;
+  opacity: 0;
+  will-change: transform, opacity;
+  background: linear-gradient(
+    90deg,
+    rgba(0, 0, 0, 0) 0%,
+    rgba(0, 0, 0, 0.12) 60%,
+    rgba(0, 0, 0, 0.24) 100%
+  );
+}
+
+/* Z:5 — Cylindrical back-of-paper flap + mirrored ink ghost */
+.curl-flap {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 5;
+  pointer-events: none;
+  overflow: hidden;
+  opacity: 0;
+  transform-origin: left center;
+  will-change: transform, opacity;
+  border-radius: 0 2px 2px 0;
+}
+
+.curl-back-ghost {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  transform: scaleX(-1);
+  opacity: 0.085;
+  pointer-events: none;
+}
+
+.curl-flap-specular {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(
+    90deg,
+    rgba(0, 0, 0, 0.14) 0%,
+    rgba(255, 255, 255, 0.24) 36%,
+    rgba(255, 255, 255, 0.08) 68%,
+    rgba(0, 0, 0, 0.18) 100%
+  );
+}
+
+/* Z:6 — Spine crease on left margin (18px) */
+.curl-spine-gutter {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 18px;
+  z-index: 6;
+  pointer-events: none;
+  opacity: 0;
+  will-change: opacity;
+  background: linear-gradient(
+    90deg,
+    rgba(0, 0, 0, 0.18) 0%,
+    rgba(0, 0, 0, 0.06) 45%,
+    rgba(0, 0, 0, 0) 100%
+  );
+}
+
+/* Word-Snapped Highlights Layer (zero flicker, never hidden during curl) */
+.pdf-hl-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  pointer-events: none;
+}
+
+.pdf-hl-layer.is-passive {
+  pointer-events: none;
+}
+
+.pdf-hl-rect {
+  position: absolute;
+  border-radius: 2.5px;
+  border: 1.5px solid transparent;
+  cursor: pointer;
+  transition: border-color 140ms ease, box-shadow 140ms ease;
+}
+
+.pdf-hl-rect.is-selected {
+  z-index: 12;
+}
+
+.pdf-hl-rect.is-flashing {
+  z-index: 14;
+  animation: hlPulse 950ms cubic-bezier(0.22, 1, 0.36, 1) 2;
+}
+
+@keyframes hlPulse {
+  0% {
+    box-shadow: 0 0 0 0 rgba(99, 102, 241, 0.72);
+    transform: scale(1);
+  }
+  45% {
+    box-shadow: 0 0 0 8px rgba(99, 102, 241, 0);
+    transform: scale(1.025);
+  }
+  100% {
+    box-shadow: 0 0 0 0 rgba(99, 102, 241, 0);
+    transform: scale(1);
+  }
+}
+
+.pdf-hl-badge {
+  position: absolute;
+  top: -12px;
+  left: -3px;
+  height: 15px;
+  padding: 0 5px;
+  border-radius: 999px;
+  color: #ffffff;
+  font-size: 9.5px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  white-space: nowrap;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.28);
+  pointer-events: none;
+  user-select: none;
+}
+
+.pdf-hl-preview {
+  position: absolute;
+  border-radius: 2.5px;
+  border: 1px dashed;
+  pointer-events: none;
+}
+
+/* Freehand Ink Canvas Layer */
+.pdf-ink-canvas {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  pointer-events: none;
+}
+
+/* Double-Page Spread Mode */
+.pdf-curl-spread-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.pdf-curl-spread-page {
+  position: relative;
+  border-radius: 4px;
+  overflow: hidden;
+}
+
+/* Deterministic Streaming Progress Bar */
+.stream-progress-wrap {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 220px;
+}
+
+.stream-progress-track {
+  flex: 1;
+  height: 5px;
+  border-radius: 999px;
+  background-color: var(--surface-elevated);
+  overflow: hidden;
+}
+
+.stream-progress-fill {
+  height: 100%;
+  border-radius: 999px;
+  background-color: var(--primary);
+  transition: width 160ms ease-out;
+}
+
+.stream-progress-label {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--text-secondary);
+  font-variant-numeric: tabular-nums;
+  min-width: 34px;
+}

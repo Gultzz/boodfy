@@ -1,7 +1,7 @@
 import { useState, useRef, useEffect, useLayoutEffect, useCallback, useMemo } from 'react';
 import { Document, Page as PdfPage } from 'react-pdf';
 import type { PDFDocumentProxy } from 'pdfjs-dist';
-import { AlertCircle } from 'lucide-react';
+import { AlertCircle } from '@/components/icons';
 import { PdfHighlightLayer } from './PdfHighlightLayer';
 import { useReaderSettingsStore } from '@/stores/useReaderSettingsStore';
 import { useTranslation } from '@/stores/useI18nStore';

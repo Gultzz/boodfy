@@ -2,6 +2,9 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { PDFDocumentProxy } from 'pdfjs-dist';
 import {
   AlertCircle,
+  AnimatedBrainIcon,
+  AnimatedOutcomeIcon,
+  AnimatedTrophyIcon,
   BookOpen,
   Check,
   CheckCircle2,
@@ -20,7 +23,7 @@ import {
   WifiOff,
   X,
   XCircle,
-} from 'lucide-react';
+} from '@/components/icons';
 import type { Book, Chapter, Quiz, QuizQuestion } from '@/types';
 import { useStudyStore } from '@/stores/useStudyStore';
 import { buildChapters, chapterForPage, formatChapterPageRange } from '@/services/study-chapters';
@@ -848,7 +851,7 @@ export function StudentMode({
 
         {phase === 'preparing' && (
           <div className="student-stage-centered">
-            <Loader2 size={28} className="spin" />
+            <AnimatedBrainIcon size={34} color="var(--primary)" pulsing />
             <p>{prepareLabel}</p>
             <span className="student-preparing-hint">
               Você pode continuar lendo o PDF ao lado enquanto preparamos as perguntas.
@@ -956,10 +959,17 @@ export function StudentMode({
                 }`}
                 aria-live="polite"
               >
-                <strong>
-                  {selectedIndex === currentQuestion.correctIndex
-                    ? 'Resposta correta!'
-                    : `Incorreto. A alternativa correta é “${currentQuestion.options[currentQuestion.correctIndex]}”.`}
+                <strong style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                  <AnimatedOutcomeIcon
+                    key={`${currentQuestion.id}-${selectedIndex}`}
+                    variant={selectedIndex === currentQuestion.correctIndex ? 'hit' : 'miss'}
+                    size={18}
+                  />
+                  <span>
+                    {selectedIndex === currentQuestion.correctIndex
+                      ? 'Resposta correta!'
+                      : `Incorreto. A alternativa correta é “${currentQuestion.options[currentQuestion.correctIndex]}”.`}
+                  </span>
                 </strong>
                 <p>{currentQuestion.explanation}</p>
                 <button
@@ -1031,7 +1041,10 @@ export function StudentMode({
               </div>
 
               <div className="student-results-text">
-                <h3>{resultMessage(accuracy)}</h3>
+                <h3 style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                  {accuracy >= 0.7 && <AnimatedTrophyIcon size={19} color="var(--warning)" />}
+                  <span>{resultMessage(accuracy)}</span>
+                </h3>
                 <p>
                   {selectedChapter.title} · pp. {selectedChapter.startPage}–
                   {selectedChapter.endPage}

@@ -1,4 +1,4 @@
-import { ZoomIn, ZoomOut, RotateCw } from 'lucide-react';
+import { ZoomIn, ZoomOut, RotateCw } from '@/components/icons';
 import type { FitMode } from '@/types';
 
 interface ReaderZoomControlsProps {

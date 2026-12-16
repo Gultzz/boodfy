@@ -2,7 +2,7 @@ import { create } from 'zustand';
 import { storage } from '@/services/storage';
 import type { Book, Page } from '@/types';
 
-export type ReaderInitialPanel = 'outline' | 'notebook' | 'bookmarks' | 'study' | null;
+export type ReaderInitialPanel = 'outline' | 'notebook' | 'bookmarks' | 'study' | 'audiobook' | null;
 
 export interface ReaderEntry {
   page: number | null;

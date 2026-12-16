@@ -1,0 +1,93 @@
+.study-dashboard-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  padding: 20px;
+  border-radius: 18px;
+  overflow: hidden;
+}
+
+.study-dash-top {
+  display: flex;
+  align-items: center;
+  gap: 22px;
+  z-index: 1;
+}
+
+.study-dash-ring-col {
+  flex-shrink: 0;
+}
+
+.study-dash-kpis {
+  flex: 1;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.study-dash-kpi {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 12px;
+  border-radius: 12px;
+  background-color: var(--surface-elevated);
+  border: 1px solid var(--border);
+}
+
+.dash-kpi-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+.study-dash-kpi strong {
+  font-size: 20px;
+  font-weight: 800;
+  color: var(--text-primary);
+  font-variant-numeric: tabular-nums;
+}
+
+.study-dash-kpi strong small {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+.study-dash-kpi .good,
+.dash-kpi-label .good {
+  color: var(--success);
+}
+
+.study-dash-kpi .bad,
+.dash-kpi-label .bad {
+  color: var(--danger);
+}
+
+.dash-kpi-label .primary {
+  color: var(--primary);
+}
+
+.study-dash-charts {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding-top: 14px;
+  border-top: 1px solid var(--border);
+  z-index: 1;
+}
+
+@media (max-width: 780px) {
+  .study-dash-top {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  .study-dash-kpis {
+    width: 100%;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

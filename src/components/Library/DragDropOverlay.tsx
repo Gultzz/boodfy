@@ -1,4 +1,4 @@
-import { UploadCloud } from 'lucide-react';
+import { UploadCloud } from '@/components/icons';
 import './DragDropOverlay.css';
 
 export function DragDropOverlay() {

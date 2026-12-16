@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { ArrowLeft, Clock, BookOpen, Trash2, Timer } from 'lucide-react';
+import { ArrowLeft, Clock, BookOpen, Trash2, Timer } from '@/components/icons';
 import { storage } from '@/services/storage';
 import { useAppStore } from '@/stores/useAppStore';
 import { useTranslation } from '@/stores/useI18nStore';

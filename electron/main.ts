@@ -15,11 +15,15 @@ import fs from 'fs';
 import dns from 'dns';
 import { spawn } from 'child_process';
 import { pathToFileURL } from 'url';
+import { closeAllPdfHandles, registerPdfStreamAndDrawingIpc } from './pdf-stream-ipc';
+import { disposeTtsManager, getTtsCacheDir, registerTtsIpc } from './tts-manager';
 
 const APP_ID = 'com.boodfy.app';
 
 if (process.platform === 'win32') {
   app.setAppUserModelId(APP_ID);
+  // Reduz logs ruidosos de inicialização do Chromium Crashpad no Windows
+  app.commandLine.appendSwitch('log-level', '3');
 }
 
 // Evita atrasos de 10-20s de resolução DNS IPv6 no Windows ao conectar em APIs externas
@@ -29,7 +33,7 @@ try {
   // ignore
 }
 
-// Register custom protocol for local cover cache before app is ready
+// Register custom protocols for local cover cache & temporary audiobook WAV cache before app is ready
 protocol.registerSchemesAsPrivileged([
   {
     scheme: 'bookly-cover',
@@ -38,6 +42,17 @@ protocol.registerSchemesAsPrivileged([
       secure: true,
       supportFetchAPI: true,
       corsEnabled: true,
+      bypassCSP: false,
+    },
+  },
+  {
+    scheme: 'boodfy-tts',
+    privileges: {
+      standard: true,
+      secure: true,
+      supportFetchAPI: true,
+      corsEnabled: true,
+      stream: true,
       bypassCSP: false,
     },
   },
@@ -736,6 +751,32 @@ function setupProtocol(): void {
       return new Response('Cover not found', { status: 404 });
     } catch (err) {
       console.error('Error handling cover protocol:', err);
+      return new Response('Internal error', { status: 500 });
+    }
+  });
+
+  protocol.handle('boodfy-tts', async (request) => {
+    try {
+      const url = new URL(request.url);
+      const fileName = path.basename(url.pathname);
+      if (!fileName || !/^[a-zA-Z0-9_-]+\.wav$/.test(fileName)) {
+        return new Response('Not found', { status: 404 });
+      }
+      const filePath = path.join(getTtsCacheDir(), fileName);
+      if (!fs.existsSync(filePath)) {
+        return new Response('Audio cache not found', { status: 404 });
+      }
+      const data = await fs.promises.readFile(filePath);
+      return new Response(data, {
+        status: 200,
+        headers: {
+          'Content-Type': 'audio/wav',
+          'Content-Length': String(data.byteLength),
+          'Cache-Control': 'no-store',
+        },
+      });
+    } catch (err) {
+      console.error('Error handling boodfy-tts protocol:', err);
       return new Response('Internal error', { status: 500 });
     }
   });
@@ -1543,6 +1584,8 @@ if (!gotSingleInstanceLock) {
     ensureDataDir();
     setupProtocol();
     setupIpcHandlers();
+    registerPdfStreamAndDrawingIpc();
+    registerTtsIpc(() => mainWindow);
     enablePowerSaveBlocker();
     createWindow();
   });
@@ -1550,10 +1593,14 @@ if (!gotSingleInstanceLock) {
 
 app.on('will-quit', () => {
   disablePowerSaveBlocker();
+  disposeTtsManager();
+  void closeAllPdfHandles();
 });
 
 app.on('window-all-closed', () => {
   disablePowerSaveBlocker();
+  disposeTtsManager();
+  void closeAllPdfHandles();
   app.quit();
 });
 

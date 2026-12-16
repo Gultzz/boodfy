@@ -1,22 +1,29 @@
 import { useState, useEffect } from 'react';
 import {
+  AnimatedCloudDownloadIcon,
   ArrowLeft,
+  Check,
   Coffee,
   Folder,
   Globe,
   HardDrive,
+  Headphones,
   Sun,
   Moon,
   Monitor,
   Sparkles,
+  Trash2,
   Type,
   WifiOff,
   Settings2,
-} from 'lucide-react';
+} from '@/components/icons';
+import { PALETTE } from '@/lib/colors';
+import { SUPERTONIC_TOTAL_BYTES } from '@/services/audiobook-voices';
 import { storage } from '@/services/storage';
 import { useThemeStore } from '@/stores/useThemeStore';
 import { useAppStore } from '@/stores/useAppStore';
 import { useReaderSettingsStore } from '@/stores/useReaderSettingsStore';
+import { useAudiobookStore } from '@/stores/useAudiobookStore';
 import { useTranslation } from '@/stores/useI18nStore';
 import { SUPPORTED_LANGUAGES } from '@/i18n/translations';
 import { AiConfigModal } from '@/components/Study/AiConfigModal';
@@ -33,6 +40,10 @@ const LINE_HEIGHT_PREVIEW: Record<LineSpacing, number> = {
   wide: 2.12,
 };
 
+function formatTransferMb(bytes: number): string {
+  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+}
+
 export function SettingsPage({ onBack }: SettingsPageProps) {
   const { t, language, setLanguage } = useTranslation();
   const theme = useThemeStore((s) => s.theme);
@@ -42,6 +53,12 @@ export function SettingsPage({ onBack }: SettingsPageProps) {
   const setLineSpacing = useReaderSettingsStore((s) => s.setLineSpacing);
   const setDefaultViewMode = useReaderSettingsStore((s) => s.setDefaultViewMode);
   const setReadingTheme = useReaderSettingsStore((s) => s.setReadingTheme);
+  const initAudiobook = useAudiobookStore((s) => s.initialize);
+  const ttsStatus = useAudiobookStore((s) => s.modelStatus);
+  const ttsProgress = useAudiobookStore((s) => s.downloadProgress);
+  const downloadTtsModel = useAudiobookStore((s) => s.downloadModel);
+  const cancelTtsDownload = useAudiobookStore((s) => s.cancelDownload);
+  const deleteTtsModel = useAudiobookStore((s) => s.deleteModel);
   const backToLibrary = useAppStore((s) => s.backToLibrary);
   const handleBack = onBack || backToLibrary;
 
@@ -54,7 +71,8 @@ export function SettingsPage({ onBack }: SettingsPageProps) {
     storage.getSettings().then(setSettings);
     window.electronAPI.getDataPath().then(setDataPath);
     window.electronAPI.getVersion().then(setVersion);
-  }, []);
+    void initAudiobook();
+  }, [initAudiobook]);
 
   const handleSelectFolder = async () => {
     if (!settings) return;
@@ -133,38 +151,152 @@ export function SettingsPage({ onBack }: SettingsPageProps) {
             <h3>{t('reader.theme')}</h3>
             <p className="settings-desc">{t('settings.appearanceDesc')}</p>
             <div className="theme-options">
-              <button
-                type="button"
-                className={`theme-btn ${theme === 'dark' ? 'active' : ''}`}
-                onClick={() => void setTheme('dark')}
-              >
-                <Moon size={20} />
-                <span>{t('settings.theme.dark')}</span>
-              </button>
-              <button
-                type="button"
-                className={`theme-btn ${theme === 'light' ? 'active' : ''}`}
-                onClick={() => void setTheme('light')}
-              >
-                <Sun size={20} />
-                <span>{t('settings.theme.light')}</span>
-              </button>
-              <button
-                type="button"
-                className={`theme-btn ${theme === 'sepia' ? 'active' : ''}`}
-                onClick={() => void setTheme('sepia')}
-              >
-                <Coffee size={20} />
-                <span>{t('settings.theme.sepia')}</span>
-              </button>
-              <button
-                type="button"
-                className={`theme-btn ${theme === 'system' ? 'active' : ''}`}
-                onClick={() => void setTheme('system')}
-              >
-                <Monitor size={20} />
-                <span>{t('settings.theme.system')}</span>
-              </button>
+              {(
+                [
+                  {
+                    id: 'dark',
+                    label: t('settings.theme.dark'),
+                    icon: Moon,
+                    palette: PALETTE.dark,
+                  },
+                  {
+                    id: 'light',
+                    label: t('settings.theme.light'),
+                    icon: Sun,
+                    palette: PALETTE.light,
+                  },
+                  {
+                    id: 'sepia',
+                    label: t('settings.theme.sepia'),
+                    icon: Coffee,
+                    palette: PALETTE.sepia,
+                  },
+                  {
+                    id: 'system',
+                    label: t('settings.theme.system'),
+                    icon: Monitor,
+                    palette: null,
+                  },
+                ] as const
+              ).map((opt) => {
+                const active = theme === opt.id;
+                const IconComp = opt.icon;
+                return (
+                  <button
+                    key={opt.id}
+                    type="button"
+                    aria-pressed={active}
+                    className={`theme-preview-card ${active ? 'active' : ''}`}
+                    onClick={() => void setTheme(opt.id)}
+                  >
+                    {active && (
+                      <span className="theme-preview-check" aria-hidden="true">
+                        <Check size={11} />
+                      </span>
+                    )}
+
+                    {opt.palette ? (
+                      <div
+                        className="theme-mini-screen"
+                        style={{
+                          backgroundColor: opt.palette.bg,
+                          borderColor: opt.palette.border,
+                        }}
+                        aria-hidden="true"
+                      >
+                        <div
+                          className="theme-mini-topbar"
+                          style={{
+                            backgroundColor: opt.palette.surface,
+                            borderBottomColor: opt.palette.border,
+                          }}
+                        >
+                          <span
+                            className="theme-mini-brand"
+                            style={{ backgroundColor: opt.palette.primary }}
+                          />
+                          <span
+                            className="theme-mini-pill"
+                            style={{ backgroundColor: opt.palette.primarySoft }}
+                          />
+                        </div>
+                        <div className="theme-mini-body">
+                          <div
+                            className="theme-mini-card"
+                            style={{
+                              backgroundColor: opt.palette.surface,
+                              borderColor: opt.palette.border,
+                            }}
+                          >
+                            <span
+                              className="theme-mini-line strong"
+                              style={{ backgroundColor: opt.palette.text }}
+                            />
+                            <span
+                              className="theme-mini-line muted"
+                              style={{ backgroundColor: opt.palette.textSecondary }}
+                            />
+                            <span
+                              className="theme-mini-progress"
+                              style={{ backgroundColor: opt.palette.accent }}
+                            />
+                          </div>
+                        </div>
+                      </div>
+                    ) : (
+                      <div className="theme-mini-screen is-split" aria-hidden="true">
+                        <div
+                          className="theme-mini-half"
+                          style={{ backgroundColor: PALETTE.light.bg }}
+                        >
+                          <div
+                            className="theme-mini-half-card"
+                            style={{
+                              backgroundColor: PALETTE.light.surface,
+                              borderColor: PALETTE.light.border,
+                            }}
+                          >
+                            <span
+                              className="theme-mini-line strong"
+                              style={{ backgroundColor: PALETTE.light.text }}
+                            />
+                            <span
+                              className="theme-mini-progress"
+                              style={{ backgroundColor: PALETTE.light.primary }}
+                            />
+                          </div>
+                        </div>
+                        <div
+                          className="theme-mini-half"
+                          style={{ backgroundColor: PALETTE.dark.bg }}
+                        >
+                          <div
+                            className="theme-mini-half-card"
+                            style={{
+                              backgroundColor: PALETTE.dark.surface,
+                              borderColor: PALETTE.dark.border,
+                            }}
+                          >
+                            <span
+                              className="theme-mini-line strong"
+                              style={{ backgroundColor: PALETTE.dark.text }}
+                            />
+                            <span
+                              className="theme-mini-progress"
+                              style={{ backgroundColor: PALETTE.dark.primary }}
+                            />
+                          </div>
+                        </div>
+                      </div>
+                    )}
+
+                    <div className="theme-preview-footer">
+                      <IconComp size={15} />
+                      <span className="truncate">{opt.label}</span>
+                    </div>
+                  </button>
+                );
+              })}
             </div>
           </section>
 
@@ -173,30 +305,101 @@ export function SettingsPage({ onBack }: SettingsPageProps) {
             <h3>{t('reader.readingTheme')}</h3>
             <p className="settings-desc">{t('reader.readingThemeDesc')}</p>
             <div className="theme-options reading-theme-options">
-              <button
-                type="button"
-                className={`theme-btn ${readerSettings.readingTheme === 'original' ? 'active' : ''}`}
-                onClick={() => void setReadingTheme('original')}
-              >
-                <Sun size={20} />
-                <span>{t('reader.readingTheme.original')}</span>
-              </button>
-              <button
-                type="button"
-                className={`theme-btn ${readerSettings.readingTheme === 'sepia' ? 'active' : ''}`}
-                onClick={() => void setReadingTheme('sepia')}
-              >
-                <Coffee size={20} />
-                <span>{t('reader.readingTheme.sepia')}</span>
-              </button>
-              <button
-                type="button"
-                className={`theme-btn ${readerSettings.readingTheme === 'dark' ? 'active' : ''}`}
-                onClick={() => void setReadingTheme('dark')}
-              >
-                <Moon size={20} />
-                <span>{t('reader.readingTheme.dark')}</span>
-              </button>
+              {(
+                [
+                  {
+                    id: 'original',
+                    label: t('reader.readingTheme.original'),
+                    icon: Sun,
+                    paperBg: '#ffffff',
+                    paperBorder: '#e2e8f0',
+                    inkPrimary: '#0f172a',
+                    inkMuted: '#64748b',
+                    hlColor: 'rgba(250, 204, 21, 0.45)',
+                    accent: '#4f46e5',
+                  },
+                  {
+                    id: 'sepia',
+                    label: t('reader.readingTheme.sepia'),
+                    icon: Coffee,
+                    paperBg: '#fbf0d9',
+                    paperBorder: '#dec99d',
+                    inkPrimary: '#433422',
+                    inkMuted: '#786144',
+                    hlColor: 'rgba(217, 119, 6, 0.28)',
+                    accent: '#9c5b24',
+                  },
+                  {
+                    id: 'dark',
+                    label: t('reader.readingTheme.dark'),
+                    icon: Moon,
+                    paperBg: '#09090b',
+                    paperBorder: '#27272a',
+                    inkPrimary: '#f4f4f5',
+                    inkMuted: '#a1a1aa',
+                    hlColor: 'rgba(99, 102, 241, 0.36)',
+                    accent: '#6366f1',
+                  },
+                ] as const
+              ).map((opt) => {
+                const active = readerSettings.readingTheme === opt.id;
+                const IconComp = opt.icon;
+                return (
+                  <button
+                    key={opt.id}
+                    type="button"
+                    aria-pressed={active}
+                    className={`theme-preview-card ${active ? 'active' : ''}`}
+                    onClick={() => void setReadingTheme(opt.id)}
+                  >
+                    {active && (
+                      <span className="theme-preview-check" aria-hidden="true">
+                        <Check size={11} />
+                      </span>
+                    )}
+
+                    <div
+                      className="theme-mini-page"
+                      style={{
+                        backgroundColor: opt.paperBg,
+                        borderColor: opt.paperBorder,
+                      }}
+                      aria-hidden="true"
+                    >
+                      <span
+                        className="theme-mini-page-heading"
+                        style={{ backgroundColor: opt.inkPrimary }}
+                      />
+                      <span
+                        className="theme-mini-page-rule"
+                        style={{ backgroundColor: opt.accent }}
+                      />
+                      <span
+                        className="theme-mini-page-line"
+                        style={{ backgroundColor: opt.inkMuted }}
+                      />
+                      <span
+                        className="theme-mini-page-hl"
+                        style={{ backgroundColor: opt.hlColor }}
+                      >
+                        <span
+                          className="theme-mini-page-line"
+                          style={{ backgroundColor: opt.inkPrimary, width: '100%' }}
+                        />
+                      </span>
+                      <span
+                        className="theme-mini-page-line short"
+                        style={{ backgroundColor: opt.inkMuted }}
+                      />
+                    </div>
+
+                    <div className="theme-preview-footer">
+                      <IconComp size={15} />
+                      <span className="truncate">{opt.label}</span>
+                    </div>
+                  </button>
+                );
+              })}
             </div>
           </section>
 
@@ -269,6 +472,110 @@ export function SettingsPage({ onBack }: SettingsPageProps) {
             >
               {t('settings.typographyPreview')}
             </div>
+          </section>
+
+          {/* Audiolivro Offline (Sherpa-ONNX + Supertonic 3 Int8 · ~138.6 MB) */}
+          <section className="settings-section card">
+            <h3 className="settings-heading-icon">
+              <Headphones size={17} /> {t('settings.audiobookSection')}
+            </h3>
+            <p className="settings-desc">{t('settings.audiobookDesc')}</p>
+
+            {(() => {
+              const isInstalled = Boolean(ttsStatus?.installed);
+              const isDownloading = Boolean(
+                ttsStatus?.downloading || ttsProgress?.status === 'downloading',
+              );
+              const dlPercent = Math.max(0, Math.min(100, Math.round(ttsProgress?.percent ?? 0)));
+              const dlTotal = Math.max(1, ttsProgress?.totalBytes ?? SUPERTONIC_TOTAL_BYTES);
+              const dlDone = Math.min(Math.max(0, ttsProgress?.downloadedBytes ?? 0), dlTotal);
+              const sizeLabel = formatTransferMb(
+                ttsStatus?.installedBytes || SUPERTONIC_TOTAL_BYTES,
+              );
+
+              return (
+                <div className={`settings-tts-tier-card ${isDownloading ? 'downloading' : ''}`}>
+                  <div className="settings-tts-tier-head">
+                    <strong>Sherpa-ONNX · Supertonic 3 Int8</strong>
+                    {isDownloading ? (
+                      <span className="settings-tts-pct-pill" aria-live="polite">
+                        {dlPercent}%
+                      </span>
+                    ) : (
+                      <span className={`settings-tts-badge ${isInstalled ? 'ready' : 'muted'}`}>
+                        {isInstalled
+                          ? `${t('audiobook.modelInstalled')} (${sizeLabel})`
+                          : `~${formatTransferMb(SUPERTONIC_TOTAL_BYTES)}`}
+                      </span>
+                    )}
+                  </div>
+
+                  <span className="settings-tts-tier-desc">
+                    {isInstalled
+                      ? t('audiobook.modelReadyDesc')
+                      : t('audiobook.modelDownloadDesc')}
+                  </span>
+
+                  <div className="settings-tts-tier-actions">
+                    {isDownloading ? (
+                      <div className="settings-tts-dl-box">
+                        <div
+                          className="settings-tts-dl-track"
+                          role="progressbar"
+                          aria-label={t('audiobook.downloading')}
+                          aria-valuemin={0}
+                          aria-valuemax={100}
+                          aria-valuenow={dlPercent}
+                        >
+                          <div
+                            className="settings-tts-dl-fill"
+                            style={{ width: `${Math.max(2, dlPercent)}%` }}
+                          />
+                        </div>
+                        <div className="settings-tts-dl-footer">
+                          <span className="settings-tts-dl-bytes truncate">
+                            {ttsProgress?.fileIndex && ttsProgress?.totalFiles
+                              ? `${ttsProgress.fileIndex}/${ttsProgress.totalFiles} · `
+                              : ''}
+                            {formatTransferMb(dlDone)} / {formatTransferMb(dlTotal)}
+                            {ttsProgress?.currentFile ? ` (${ttsProgress.currentFile})` : ''}
+                          </span>
+                          <button
+                            type="button"
+                            className="btn btn-secondary btn-sm"
+                            onClick={() => void cancelTtsDownload()}
+                          >
+                            {t('common.cancel')}
+                          </button>
+                        </div>
+                      </div>
+                    ) : isInstalled ? (
+                      <button
+                        type="button"
+                        className="btn btn-ghost btn-sm"
+                        onClick={() => void deleteTtsModel()}
+                      >
+                        <Trash2 size={14} />
+                        {t('audiobook.deleteModel')}
+                      </button>
+                    ) : (
+                      <button
+                        type="button"
+                        className="btn btn-primary btn-sm"
+                        onClick={() => void downloadTtsModel()}
+                      >
+                        <AnimatedCloudDownloadIcon size={15} bobbing />
+                        {t('audiobook.downloadModel')} (~{formatTransferMb(SUPERTONIC_TOTAL_BYTES)})
+                      </button>
+                    )}
+                  </div>
+                </div>
+              );
+            })()}
+
+            {ttsProgress?.status === 'error' && ttsProgress.error && (
+              <p className="settings-tts-error">{ttsProgress.error}</p>
+            )}
           </section>
 
           {/* Modo Estudante e IA */}

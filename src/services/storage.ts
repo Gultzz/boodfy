@@ -10,18 +10,34 @@ const FILES = {
 import type {
   AnnotationsData,
   AppSettings,
+  AudiobookSettings,
   Library,
   ReadingHistory,
   ReadingProgress,
   ReaderTypographySettings,
   StudyData,
 } from '@/types';
+import {
+  DEFAULT_QUALITY_STEPS,
+  DEFAULT_VOICE_BY_LANG,
+  clampAudiobookSpeed,
+  normalizeSupertonicLangMode,
+  normalizeVoiceByLang,
+} from '@/services/audiobook-voices';
 
 export const DEFAULT_READER_SETTINGS: ReaderTypographySettings = {
   defaultViewMode: 'pdf',
   fontSize: 18,
   lineSpacing: 'comfortable',
   readingTheme: 'original',
+};
+
+export const DEFAULT_AUDIOBOOK_SETTINGS: AudiobookSettings = {
+  langMode: 'auto',
+  voiceByLang: { ...DEFAULT_VOICE_BY_LANG },
+  speed: 1.0,
+  qualitySteps: DEFAULT_QUALITY_STEPS, // Always starts in Fast mode (5 steps) on app launch
+  autoAdvancePages: true,
 };
 
 const DEFAULT_LIBRARY: Library = { books: [], watchFolder: null, tags: [], tagColors: {} };
@@ -40,6 +56,7 @@ const DEFAULT_SETTINGS: AppSettings = {
     verified: false,
   },
   reader: DEFAULT_READER_SETTINGS,
+  audiobook: DEFAULT_AUDIOBOOK_SETTINGS,
 };
 const DEFAULT_STUDY: StudyData = { version: 1, books: {} };
 const DEFAULT_ANNOTATIONS: AnnotationsData = { version: 1, books: {} };
@@ -103,17 +120,40 @@ export const storage = {
       ...DEFAULT_READER_SETTINGS,
       ...(data.reader ?? {}),
     };
+    const rawAb = data.audiobook as Partial<AudiobookSettings> | undefined;
+    const mergedAudiobook: AudiobookSettings = {
+      langMode: normalizeSupertonicLangMode(rawAb?.langMode),
+      voiceByLang: normalizeVoiceByLang(rawAb?.voiceByLang),
+      speed:
+        typeof rawAb?.speed === 'number' && Number.isFinite(rawAb.speed)
+          ? clampAudiobookSpeed(rawAb.speed)
+          : DEFAULT_AUDIOBOOK_SETTINGS.speed,
+      // Per Boodfy mobile spec: qualitySteps intentionally always starts at 5 (Fast) on app launch
+      qualitySteps: DEFAULT_QUALITY_STEPS,
+      autoAdvancePages: rawAb?.autoAdvancePages ?? DEFAULT_AUDIOBOOK_SETTINGS.autoAdvancePages,
+    };
     return {
       ...DEFAULT_SETTINGS,
       ...data,
       language: data.language ?? 'pt',
       ai: mergedAi,
       reader: mergedReader,
+      audiobook: mergedAudiobook,
     };
   },
 
   async saveSettings(settings: AppSettings): Promise<void> {
-    await write(FILES.settings, settings);
+    // Never persist qualitySteps = 8 so the app always launches in crisp Fast (5-step) mode
+    const sanitized: AppSettings = settings.audiobook
+      ? {
+          ...settings,
+          audiobook: {
+            ...settings.audiobook,
+            qualitySteps: DEFAULT_QUALITY_STEPS,
+          },
+        }
+      : settings;
+    await write(FILES.settings, sanitized);
   },
 
   async getStudy(): Promise<StudyData> {

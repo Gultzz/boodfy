@@ -9,7 +9,14 @@ import {
   GraduationCap,
   Search,
   X,
-} from 'lucide-react';
+} from '@/components/icons';
+import {
+  buildChapterTreeIndex,
+  flattenVisibleChapters,
+  getAllParentChapterIds,
+  getInitialCollapsedIds,
+} from '@/core/chapter-tree';
+import type { Chapter as CoreChapter } from '@/core/types';
 import type { Chapter } from '@/types';
 import { formatChapterPageRange } from '@/services/study-chapters';
 import { useTranslation } from '@/stores/useI18nStore';
@@ -31,23 +38,8 @@ interface ChapterOutlineListProps {
   getBadge?: (chapter: Chapter) => ChapterOutlineBadge | null | undefined;
 }
 
-interface HierarchyNode {
-  chapter: Chapter;
-  level: number;
-  hasChildren: boolean;
-  parentIds: string[];
-}
-
 const ITEM_HEIGHT = 42;
 const OVERSCAN = 8;
-
-function normalizeSearchText(value: string): string {
-  return value
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .toLowerCase()
-    .trim();
-}
 
 export function ChapterOutlineList({
   chapters,
@@ -61,87 +53,50 @@ export function ChapterOutlineList({
 }: ChapterOutlineListProps) {
   const { t } = useTranslation();
   const [query, setQuery] = useState('');
-  const [collapsedIds, setCollapsedIds] = useState<Set<string>>(() => new Set());
   const [scrollTop, setScrollTop] = useState(0);
   const [containerHeight, setContainerHeight] = useState(400);
 
   const containerRef = useRef<HTMLDivElement | null>(null);
   const didInitialScrollRef = useRef(false);
 
-  const nodes = useMemo<HierarchyNode[]>(() => {
-    const result: HierarchyNode[] = [];
-    const parentStack: { level: number; id: string }[] = [];
+  const chapterMap = useMemo(
+    () => new Map(chapters.map((c) => [c.id, c])),
+    [chapters],
+  );
 
-    chapters.forEach((chapter, index) => {
-      while (
-        parentStack.length > 0 &&
-        parentStack[parentStack.length - 1]!.level >= chapter.level
-      ) {
-        parentStack.pop();
-      }
-
-      const parentIds = parentStack.map((p) => p.id);
-      const nextChapter = chapters[index + 1];
-      const hasChildren = Boolean(
-        chapter.hasChildren ?? (nextChapter && nextChapter.level > chapter.level),
-      );
-
-      result.push({
-        chapter,
-        level: chapter.level,
-        hasChildren,
-        parentIds,
-      });
-
-      if (hasChildren) {
-        parentStack.push({ level: chapter.level, id: chapter.id });
-      }
-    });
-
-    return result;
+  const treeIndex = useMemo(() => {
+    const coreChapters: CoreChapter[] = chapters.map((c, idx) => ({
+      id: c.id,
+      index: typeof c.index === 'number' ? c.index : idx,
+      title: c.title,
+      subtitle: c.subtitle,
+      startPage: c.startPage,
+      endPage: c.endPage,
+      level: c.level ?? 0,
+      parentId: c.parentId,
+      hasChildren: c.hasChildren,
+    }));
+    return buildChapterTreeIndex(coreChapters);
   }, [chapters]);
 
-  const normalizedQuery = useMemo(() => normalizeSearchText(query), [query]);
-  const pageQuery = useMemo(() => {
-    if (!/^\d+$/.test(normalizedQuery)) return null;
-    const num = Number.parseInt(normalizedQuery, 10);
-    return Number.isFinite(num) && num > 0 ? num : null;
-  }, [normalizedQuery]);
+  const [collapsedIds, setCollapsedIds] = useState<Set<string>>(() =>
+    getInitialCollapsedIds(treeIndex, activeChapterId),
+  );
 
-  const isSearching = normalizedQuery.length > 0;
+  // Re-initialize smart collapsed state when chapters list changes (e.g. TOC > 30 entries)
+  const treeKey = `${chapters.length}:${chapters[0]?.id ?? ''}`;
+  useEffect(() => {
+    setCollapsedIds(getInitialCollapsedIds(treeIndex, activeChapterId));
+    didInitialScrollRef.current = false;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [treeKey]);
 
-  const visibleNodes = useMemo(() => {
-    if (!isSearching) {
-      return nodes.filter((node) => {
-        return !node.parentIds.some((parentId) => collapsedIds.has(parentId));
-      });
-    }
+  const isSearching = query.trim().length > 0;
 
-    const directMatches = new Set<string>();
-    for (const node of nodes) {
-      const titleNorm = normalizeSearchText(node.chapter.title);
-      const rangeNorm = normalizeSearchText(formatChapterPageRange(node.chapter));
-      const pageMatch =
-        pageQuery !== null &&
-        pageQuery >= node.chapter.startPage &&
-        pageQuery <= node.chapter.endPage;
-
-      if (titleNorm.includes(normalizedQuery) || rangeNorm.includes(normalizedQuery) || pageMatch) {
-        directMatches.add(node.chapter.id);
-      }
-    }
-
-    const visibleIds = new Set<string>(directMatches);
-    for (const node of nodes) {
-      if (directMatches.has(node.chapter.id)) {
-        for (const parentId of node.parentIds) {
-          visibleIds.add(parentId);
-        }
-      }
-    }
-
-    return nodes.filter((node) => visibleIds.has(node.chapter.id));
-  }, [nodes, isSearching, normalizedQuery, pageQuery, collapsedIds]);
+  const visibleRows = useMemo(
+    () => flattenVisibleChapters(treeIndex, collapsedIds, query),
+    [treeIndex, collapsedIds, query],
+  );
 
   useEffect(() => {
     const el = containerRef.current;
@@ -161,8 +116,8 @@ export function ChapterOutlineList({
   }, []);
 
   useEffect(() => {
-    if (didInitialScrollRef.current || !activeChapterId || visibleNodes.length === 0) return;
-    const targetIndex = visibleNodes.findIndex((n) => n.chapter.id === activeChapterId);
+    if (didInitialScrollRef.current || !activeChapterId || visibleRows.length === 0) return;
+    const targetIndex = visibleRows.findIndex((r) => r.chapter.id === activeChapterId);
     if (targetIndex >= 0 && containerRef.current) {
       const targetScroll = Math.max(
         0,
@@ -172,7 +127,7 @@ export function ChapterOutlineList({
       setScrollTop(targetScroll);
       didInitialScrollRef.current = true;
     }
-  }, [activeChapterId, visibleNodes, containerHeight]);
+  }, [activeChapterId, visibleRows, containerHeight]);
 
   const handleScroll = useCallback((e: React.UIEvent<HTMLDivElement>) => {
     setScrollTop(e.currentTarget.scrollTop);
@@ -182,11 +137,8 @@ export function ChapterOutlineList({
     e.stopPropagation();
     setCollapsedIds((prev) => {
       const next = new Set(prev);
-      if (next.has(id)) {
-        next.delete(id);
-      } else {
-        next.add(id);
-      }
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
       return next;
     });
   }, []);
@@ -196,16 +148,10 @@ export function ChapterOutlineList({
   }, []);
 
   const collapseAll = useCallback(() => {
-    const parentIds = new Set<string>();
-    for (const node of nodes) {
-      if (node.hasChildren) {
-        parentIds.add(node.chapter.id);
-      }
-    }
-    setCollapsedIds(parentIds);
-  }, [nodes]);
+    setCollapsedIds(getAllParentChapterIds(treeIndex));
+  }, [treeIndex]);
 
-  const totalCount = visibleNodes.length;
+  const totalCount = visibleRows.length;
   const totalHeight = totalCount * ITEM_HEIGHT;
   const startIndex = Math.max(0, Math.floor(scrollTop / ITEM_HEIGHT) - OVERSCAN);
   const endIndex = Math.min(
@@ -214,12 +160,16 @@ export function ChapterOutlineList({
   );
 
   const virtualSlice = useMemo(() => {
-    return visibleNodes.slice(startIndex, endIndex).map((node, localIndex) => ({
-      ...node,
+    return visibleRows.slice(startIndex, endIndex).map((row, localIndex) => ({
+      ...row,
+      appChapter: chapterMap.get(row.chapter.id) ?? ({
+        ...row.chapter,
+        level: row.depth,
+      } as Chapter),
       virtualIndex: startIndex + localIndex,
       top: (startIndex + localIndex) * ITEM_HEIGHT,
     }));
-  }, [visibleNodes, startIndex, endIndex]);
+  }, [visibleRows, startIndex, endIndex, chapterMap]);
 
   const anyCollapsed = collapsedIds.size > 0;
 
@@ -249,18 +199,20 @@ export function ChapterOutlineList({
         </div>
 
         <div className="chapter-outline-quick-actions">
-          <button
-            type="button"
-            className="chapter-outline-btn-toggle"
-            onClick={anyCollapsed ? expandAll : collapseAll}
-          >
-            {anyCollapsed ? <ChevronsUpDown size={14} /> : <ChevronsDownUp size={14} />}
-            <span>{anyCollapsed ? 'Expandir tudo' : 'Recolher tudo'}</span>
-          </button>
+          {treeIndex.hasHierarchy && (
+            <button
+              type="button"
+              className="chapter-outline-btn-toggle"
+              onClick={anyCollapsed ? expandAll : collapseAll}
+            >
+              {anyCollapsed ? <ChevronsUpDown size={14} /> : <ChevronsDownUp size={14} />}
+              <span>{anyCollapsed ? 'Expandir tudo' : 'Recolher tudo'}</span>
+            </button>
+          )}
 
           <span className="chapter-outline-counter">
             {isSearching
-              ? `${visibleNodes.length} ${visibleNodes.length === 1 ? 'resultado' : 'resultados'}`
+              ? `${visibleRows.length} ${visibleRows.length === 1 ? 'resultado' : 'resultados'}`
               : `${chapters.length} ${chapters.length === 1 ? 'item' : 'itens'}`}
           </span>
         </div>
@@ -283,18 +235,14 @@ export function ChapterOutlineList({
         {totalCount === 0 ? (
           <div className="chapter-outline-empty">{emptyMessage}</div>
         ) : (
-          <div
-            className="chapter-outline-virtual-spacer"
-            style={{ height: `${totalHeight}px` }}
-          >
+          <div className="chapter-outline-virtual-spacer" style={{ height: `${totalHeight}px` }}>
             {virtualSlice.map((item) => {
-              const { chapter, level, hasChildren, top } = item;
-              const isMain = level === 0;
-              const isCollapsed = collapsedIds.has(chapter.id);
+              const { appChapter: chapter, depth, hasChildren, isExpanded, top } = item;
+              const isMain = depth === 0;
               const isActive = chapter.id === activeChapterId;
               const badge = getBadge?.(chapter);
 
-              const indentPadding = isMain ? 10 : 12 + Math.min(level, 3) * 16;
+              const indentPadding = isMain ? 10 : 12 + Math.min(depth, 3) * 16;
 
               return (
                 <div
@@ -309,18 +257,25 @@ export function ChapterOutlineList({
                   }}
                   role="treeitem"
                   aria-selected={isActive}
-                  aria-expanded={hasChildren ? !isCollapsed : undefined}
+                  aria-expanded={hasChildren ? isExpanded : undefined}
                   onClick={() => onSelectChapter(chapter)}
                   title={`${chapter.title} (${formatChapterPageRange(chapter)})`}
                 >
+                  {depth > 0 && (
+                    <span
+                      className="chapter-tree-guide"
+                      style={{ left: `${indentPadding - 9}px` }}
+                      aria-hidden="true"
+                    />
+                  )}
                   {hasChildren ? (
                     <button
                       type="button"
                       className="chapter-row-toggle-btn"
                       onClick={(e) => toggleCollapse(chapter.id, e)}
-                      aria-label={isCollapsed ? 'Expand' : 'Collapse'}
+                      aria-label={isExpanded ? 'Collapse' : 'Expand'}
                     >
-                      {isCollapsed ? <ChevronRight size={14} /> : <ChevronDown size={14} />}
+                      {isExpanded ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
                     </button>
                   ) : isMain ? (
                     <span className="chapter-row-icon" aria-hidden="true">
@@ -335,13 +290,9 @@ export function ChapterOutlineList({
                   <span className="chapter-row-title">{chapter.title}</span>
 
                   <div className="chapter-row-meta">
-                    <span className="chapter-row-pages">
-                      {formatChapterPageRange(chapter)}
-                    </span>
+                    <span className="chapter-row-pages">{formatChapterPageRange(chapter)}</span>
                     {badge && (
-                      <span className={`chapter-row-badge ${badge.tone}`}>
-                        {badge.text}
-                      </span>
+                      <span className={`chapter-row-badge ${badge.tone}`}>{badge.text}</span>
                     )}
                     {onQuizChapter && (
                       <button

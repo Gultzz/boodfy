@@ -163,6 +163,16 @@
   background-color: var(--bg-hover);
 }
 
+.chapter-tree-guide {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 1px;
+  background-color: var(--border);
+  opacity: 0.7;
+  pointer-events: none;
+}
+
 .chapter-row-item.is-main {
   font-weight: 600;
   color: var(--text-primary);

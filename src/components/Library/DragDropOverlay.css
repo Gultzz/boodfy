@@ -1,5 +1,5 @@
 .drag-drop-overlay {
-  position: absolute;
+  position: fixed;
   inset: 0;
   background-color: hsl(var(--hue-background, 0) / 0.88);
   backdrop-filter: blur(8px);

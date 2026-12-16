@@ -1,4 +1,4 @@
-import { BookOpen, Plus, FolderOpen } from 'lucide-react';
+import { BookOpen, Plus, FolderOpen } from '@/components/icons';
 import { useLibraryStore } from '@/stores/useLibraryStore';
 
 export function LibraryEmptyState() {

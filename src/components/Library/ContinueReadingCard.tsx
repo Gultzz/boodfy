@@ -1,5 +1,7 @@
 import { useEffect, useMemo } from 'react';
-import { ArrowRight } from 'lucide-react';
+import { ArrowRight } from '@/components/icons';
+import { AmbientCardGlow } from '@/components/ui/AnimatedCharts';
+import { getAppBookMetrics } from '@/lib/book-metrics';
 import { useStudyStore } from '@/stores/useStudyStore';
 import { useTranslation } from '@/stores/useI18nStore';
 import { chapterForPage } from '@/services/study-chapters';
@@ -24,12 +26,13 @@ export function ContinueReadingCard({ book, onOpenBook }: ContinueReadingCardPro
     return chapterForPage(studyEntry.chapters, book.currentPage) ?? null;
   }, [studyEntry, book.currentPage]);
 
-  const percent =
-    book.totalPages > 0 ? Math.min(100, Math.round((book.currentPage / book.totalPages) * 100)) : 0;
+  const metrics = useMemo(() => getAppBookMetrics(book), [book]);
+  const percent = book.totalPages > 0 ? metrics.percent : 0;
 
   return (
     <section className="continue-section">
-      <button className="continue-card" onClick={() => onOpenBook(book)}>
+      <button className="continue-card" style={{ position: 'relative', overflow: 'hidden' }} onClick={() => onOpenBook(book)}>
+        <AmbientCardGlow color="var(--primary)" />
         {book.coverDataUrl && (
           <img src={book.coverDataUrl} alt="" className="continue-cover" />
         )}

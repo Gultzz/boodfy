@@ -8,7 +8,7 @@ import {
   Plus,
   RotateCw,
   Sun,
-} from 'lucide-react';
+} from '@/components/icons';
 import { useThemeStore } from '@/stores/useThemeStore';
 import { useReaderSettingsStore } from '@/stores/useReaderSettingsStore';
 import { useTranslation } from '@/stores/useI18nStore';

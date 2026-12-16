@@ -26,6 +26,99 @@ const api = {
   // File operations
   fileExists: (filePath: string): Promise<boolean> => ipcRenderer.invoke('file:exists', filePath),
   readPdf: (filePath: string): Promise<ArrayBuffer> => ipcRenderer.invoke('file:readPdf', filePath),
+  pdfGetFileInfo: (
+    filePath: string,
+  ): Promise<{ ok: boolean; fileSize: number; error?: string }> =>
+    ipcRenderer.invoke('pdf:getFileInfo', filePath),
+  pdfReadRange: (filePath: string, begin: number, end: number): Promise<Uint8Array> =>
+    ipcRenderer.invoke('pdf:readRange', filePath, begin, end),
+  pdfCloseFile: (filePath: string): Promise<boolean> =>
+    ipcRenderer.invoke('pdf:closeFile', filePath),
+  drawingsRead: (bookId: string): Promise<unknown[]> =>
+    ipcRenderer.invoke('drawings:read', bookId),
+  drawingsWrite: (bookId: string, strokes: unknown[]): Promise<boolean> =>
+    ipcRenderer.invoke('drawings:write', bookId, strokes),
+  drawingsDelete: (bookId: string): Promise<boolean> =>
+    ipcRenderer.invoke('drawings:delete', bookId),
+  // Audiolivro Offline (Sherpa-ONNX + Supertonic 3 Int8 nativo em C++ / N-API)
+  ttsGetStatus: (): Promise<{
+    installed: boolean;
+    downloading: boolean;
+    modelId: string;
+    modelDir: string;
+    totalBytes: number;
+    installedBytes: number;
+    nativeAvailable: boolean;
+    engineKind: 'supertonic-3' | 'web-speech-fallback';
+    engineLoaded: boolean;
+    sampleRate?: number;
+    numSpeakers?: number;
+    threads?: number;
+    lastError?: string | null;
+  }> => ipcRenderer.invoke('tts:getStatus'),
+  ttsDownload: (): Promise<{ ok: boolean; error?: string; cancelled?: boolean }> =>
+    ipcRenderer.invoke('tts:download'),
+  ttsCancelDownload: (): Promise<boolean> => ipcRenderer.invoke('tts:cancelDownload'),
+  ttsCancelUpTo: (generationId: number): Promise<boolean> =>
+    ipcRenderer.invoke('tts:cancelUpTo', generationId),
+  ttsWarmEngine: (): Promise<boolean> => ipcRenderer.invoke('tts:warmEngine'),
+  ttsClearCache: (): Promise<boolean> => ipcRenderer.invoke('tts:clearCache'),
+  ttsEvictPageCache: (page: number): Promise<boolean> =>
+    ipcRenderer.invoke('tts:evictPageCache', page),
+  ttsDeleteModel: (): Promise<{ ok: boolean; error?: string }> =>
+    ipcRenderer.invoke('tts:deleteModel'),
+  ttsSynthesize: (payload: {
+    text: string;
+    sid: number;
+    speed?: number;
+    numSteps: number;
+    lang: string;
+    generationId: number;
+    cacheKey?: string;
+    priority?: 'playback' | 'preload';
+  }): Promise<{
+    ok: boolean;
+    cancelled?: boolean;
+    cached?: boolean;
+    audioUrl?: string;
+    sampleRate?: number;
+    durationSec?: number;
+    elapsedMs?: number;
+    engine?: 'supertonic-3' | 'web-speech-fallback';
+    error?: string;
+  }> => ipcRenderer.invoke('tts:synthesize', payload),
+  onTtsDownloadProgress: (
+    callback: (progress: {
+      currentFile: string;
+      fileIndex: number;
+      totalFiles: number;
+      downloadedBytes: number;
+      totalBytes: number;
+      percent: number;
+      status: 'downloading' | 'completed' | 'cancelled' | 'error';
+      error?: string;
+    }) => void,
+  ): (() => void) => {
+    const listener = (
+      _event: Electron.IpcRendererEvent,
+      payload: {
+        currentFile: string;
+        fileIndex: number;
+        totalFiles: number;
+        downloadedBytes: number;
+        totalBytes: number;
+        percent: number;
+        status: 'downloading' | 'completed' | 'cancelled' | 'error';
+        error?: string;
+      },
+    ) => {
+      callback(payload);
+    };
+    ipcRenderer.on('tts:download-progress', listener);
+    return () => {
+      ipcRenderer.removeListener('tts:download-progress', listener);
+    };
+  },
   getPageCount: (filePath: string): Promise<number> =>
     ipcRenderer.invoke('file:getPageCount', filePath),
   scanFolder: (folderPath: string): Promise<string[]> =>

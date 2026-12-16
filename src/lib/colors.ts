@@ -1,4 +1,28 @@
-import type { AnnotationColor, TagColor } from '@/types';
+import {
+  BOOKMARK_COLORS,
+  COVER_SWATCHES,
+  HIGHLIGHT_COLORS,
+  HIGHLIGHT_COLOR_ORDER,
+  PALETTE,
+  TAG_COLORS as CORE_TAG_COLORS,
+  getPdfThemeVisuals,
+  getReadingPalette,
+  normalizeReadingTheme,
+} from '@/core/colors';
+import type { PdfThemeVisuals, ThemePalette } from '@/core/colors';
+import type { AnnotationColor, ResolvedTheme, TagColor } from '@/types';
+
+export {
+  BOOKMARK_COLORS,
+  COVER_SWATCHES,
+  HIGHLIGHT_COLORS,
+  HIGHLIGHT_COLOR_ORDER,
+  PALETTE,
+  getPdfThemeVisuals,
+  getReadingPalette,
+  normalizeReadingTheme,
+};
+export type { PdfThemeVisuals, ThemePalette };
 
 export interface ColorMeta {
   id: TagColor;
@@ -11,58 +35,66 @@ export interface ColorMeta {
 export const TAG_COLORS: Record<TagColor, ColorMeta> = {
   indigo: {
     id: 'indigo',
-    hex: '#6366f1',
-    bg: 'rgba(99, 102, 241, 0.14)',
-    border: 'rgba(99, 102, 241, 0.35)',
-    text: '#6366f1',
+    hex: CORE_TAG_COLORS.indigo.hex,
+    bg: CORE_TAG_COLORS.indigo.soft,
+    border: CORE_TAG_COLORS.indigo.border,
+    text: CORE_TAG_COLORS.indigo.hex,
   },
   emerald: {
     id: 'emerald',
-    hex: '#10b981',
-    bg: 'rgba(16, 185, 129, 0.14)',
-    border: 'rgba(16, 185, 129, 0.35)',
-    text: '#10b981',
+    hex: CORE_TAG_COLORS.emerald.hex,
+    bg: CORE_TAG_COLORS.emerald.soft,
+    border: CORE_TAG_COLORS.emerald.border,
+    text: CORE_TAG_COLORS.emerald.hex,
   },
   amber: {
     id: 'amber',
-    hex: '#f59e0b',
-    bg: 'rgba(245, 158, 11, 0.15)',
-    border: 'rgba(245, 158, 11, 0.38)',
+    hex: CORE_TAG_COLORS.amber.hex,
+    bg: CORE_TAG_COLORS.amber.soft,
+    border: CORE_TAG_COLORS.amber.border,
     text: '#d97706',
   },
   rose: {
     id: 'rose',
-    hex: '#f43f5e',
-    bg: 'rgba(244, 63, 94, 0.14)',
-    border: 'rgba(244, 63, 94, 0.35)',
+    hex: CORE_TAG_COLORS.rose.hex,
+    bg: CORE_TAG_COLORS.rose.soft,
+    border: CORE_TAG_COLORS.rose.border,
     text: '#e11d48',
   },
+  sky: {
+    id: 'sky',
+    hex: CORE_TAG_COLORS.sky.hex,
+    bg: CORE_TAG_COLORS.sky.soft,
+    border: CORE_TAG_COLORS.sky.border,
+    text: CORE_TAG_COLORS.sky.hex,
+  },
+  // Alias retrocompatível para tags legadas salvas como 'blue'
   blue: {
     id: 'blue',
-    hex: '#3b82f6',
-    bg: 'rgba(59, 130, 246, 0.14)',
-    border: 'rgba(59, 130, 246, 0.35)',
-    text: '#3b82f6',
+    hex: CORE_TAG_COLORS.sky.hex,
+    bg: CORE_TAG_COLORS.sky.soft,
+    border: CORE_TAG_COLORS.sky.border,
+    text: CORE_TAG_COLORS.sky.hex,
   },
   violet: {
     id: 'violet',
-    hex: '#8b5cf6',
-    bg: 'rgba(139, 92, 246, 0.14)',
-    border: 'rgba(139, 92, 246, 0.35)',
-    text: '#8b5cf6',
+    hex: CORE_TAG_COLORS.violet.hex,
+    bg: CORE_TAG_COLORS.violet.soft,
+    border: CORE_TAG_COLORS.violet.border,
+    text: CORE_TAG_COLORS.violet.hex,
   },
   orange: {
     id: 'orange',
-    hex: '#f97316',
-    bg: 'rgba(249, 115, 22, 0.14)',
-    border: 'rgba(249, 115, 22, 0.35)',
+    hex: CORE_TAG_COLORS.orange.hex,
+    bg: CORE_TAG_COLORS.orange.soft,
+    border: CORE_TAG_COLORS.orange.border,
     text: '#ea580c',
   },
   teal: {
     id: 'teal',
-    hex: '#14b8a6',
-    bg: 'rgba(20, 184, 166, 0.14)',
-    border: 'rgba(20, 184, 166, 0.35)',
+    hex: CORE_TAG_COLORS.teal.hex,
+    bg: CORE_TAG_COLORS.teal.soft,
+    border: CORE_TAG_COLORS.teal.border,
     text: '#0d9488',
   },
 };
@@ -72,7 +104,7 @@ export const TAG_COLOR_ORDER: TagColor[] = [
   'emerald',
   'amber',
   'rose',
-  'blue',
+  'sky',
   'violet',
   'orange',
   'teal',
@@ -91,39 +123,53 @@ export interface AnnotationColorMeta {
 export const ANNOTATION_COLORS: Record<AnnotationColor, AnnotationColorMeta> = {
   amber: {
     id: 'amber',
-    hex: '#f59e0b',
-    fill: 'rgba(250, 204, 21, 0.36)',
+    hex: HIGHLIGHT_COLORS.amber.hex,
+    fill: HIGHLIGHT_COLORS.amber.pdfRgba,
     fillStrong: 'rgba(245, 158, 11, 0.56)',
-    border: 'rgba(217, 119, 6, 0.72)',
+    border: HIGHLIGHT_COLORS.amber.border,
     text: '#d97706',
   },
   emerald: {
     id: 'emerald',
-    hex: '#10b981',
-    fill: 'rgba(52, 211, 153, 0.34)',
+    hex: HIGHLIGHT_COLORS.emerald.hex,
+    fill: HIGHLIGHT_COLORS.emerald.pdfRgba,
     fillStrong: 'rgba(16, 185, 129, 0.54)',
-    border: 'rgba(5, 150, 105, 0.72)',
+    border: HIGHLIGHT_COLORS.emerald.border,
     text: '#059669',
   },
   indigo: {
     id: 'indigo',
-    hex: '#6366f1',
-    fill: 'rgba(129, 140, 248, 0.32)',
+    hex: HIGHLIGHT_COLORS.indigo.hex,
+    fill: HIGHLIGHT_COLORS.indigo.pdfRgba,
     fillStrong: 'rgba(99, 102, 241, 0.52)',
-    border: 'rgba(79, 70, 229, 0.72)',
+    border: HIGHLIGHT_COLORS.indigo.border,
     text: '#4f46e5',
   },
   rose: {
     id: 'rose',
-    hex: '#f43f5e',
-    fill: 'rgba(251, 113, 133, 0.34)',
+    hex: HIGHLIGHT_COLORS.rose.hex,
+    fill: HIGHLIGHT_COLORS.rose.pdfRgba,
     fillStrong: 'rgba(244, 63, 94, 0.54)',
-    border: 'rgba(225, 29, 72, 0.72)',
+    border: HIGHLIGHT_COLORS.rose.border,
     text: '#e11d48',
   },
 };
 
 export const ANNOTATION_COLOR_ORDER: AnnotationColor[] = ['amber', 'emerald', 'indigo', 'rose'];
+
+export function getHighlightFillForReadingTheme(
+  color: AnnotationColor,
+  readingTheme: 'original' | 'sepia' | 'dark',
+): string {
+  const entry = HIGHLIGHT_COLORS[color] ?? HIGHLIGHT_COLORS.amber;
+  if (readingTheme === 'dark') return entry.bgDark;
+  if (readingTheme === 'sepia') return entry.bgSepia;
+  return entry.bgLight;
+}
+
+export function getThemePalette(theme: ResolvedTheme): ThemePalette {
+  return PALETTE[theme] ?? PALETTE.dark;
+}
 
 /** Retorna uma cor determinística para tags legadas que ainda não tinham cor explícita */
 export function resolveTagColor(tag: string, tagColors?: Record<string, TagColor>): TagColor {

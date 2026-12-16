@@ -1,0 +1,317 @@
+.drawing-toolbar-dock {
+  position: fixed;
+  bottom: 14px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(530px, calc(100vw - 24px));
+  z-index: 60;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 12px;
+  border-radius: 18px;
+  background-color: var(--tab-bar-bg);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow-lg), 0 12px 32px rgba(0, 0, 0, 0.28);
+  backdrop-filter: blur(14px);
+  animation: drawingDockIn 200ms cubic-bezier(0.16, 1, 0.3, 1);
+  user-select: none;
+}
+
+@keyframes drawingDockIn {
+  from {
+    opacity: 0;
+    transform: translate(-50%, 14px);
+  }
+  to {
+    opacity: 1;
+    transform: translate(-50%, 0);
+  }
+}
+
+.drawing-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.drawing-pager {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 2px;
+  border-radius: 10px;
+  background-color: var(--surface-elevated);
+  border: 1px solid var(--border);
+}
+
+.drawing-page-pill {
+  font-size: 11.5px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  padding: 0 6px;
+  color: var(--text-primary);
+  white-space: nowrap;
+}
+
+.drawing-center-slot {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.drawing-hint {
+  font-size: 11.5px;
+  color: var(--text-muted);
+  text-align: center;
+}
+
+.drawing-zoom-reset-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 26px;
+  padding: 0 10px;
+  border-radius: 999px;
+  background-color: var(--primary-soft);
+  border: 1px solid var(--primary);
+  color: var(--primary);
+  font-size: 11.5px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+  transition: transform var(--transition-fast), background-color var(--transition-fast);
+}
+
+.drawing-zoom-reset-btn:hover {
+  transform: scale(1.03);
+}
+
+.drawing-done-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 30px;
+  padding: 0 12px;
+  border-radius: 10px;
+  background-color: var(--primary);
+  color: var(--on-primary);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color var(--transition-fast), transform var(--transition-fast);
+}
+
+.drawing-done-btn:hover {
+  background-color: var(--accent-hover);
+}
+
+.drawing-pan-toggle-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 36px;
+  padding: 0 11px;
+  border-radius: 12px;
+  border: 1.5px solid var(--border);
+  background-color: var(--surface-elevated);
+  color: var(--text-secondary);
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+  flex-shrink: 0;
+  cursor: pointer;
+  transition:
+    background-color var(--transition-fast),
+    border-color var(--transition-fast),
+    color var(--transition-fast),
+    box-shadow var(--transition-fast),
+    transform 120ms ease;
+}
+
+.drawing-pan-toggle-btn:hover:not(.is-active) {
+  color: var(--text-primary);
+  border-color: var(--primary);
+}
+
+.drawing-pan-toggle-btn:active {
+  transform: scale(0.97);
+}
+
+.drawing-pan-toggle-btn.is-active {
+  background-color: var(--primary);
+  border-color: var(--primary);
+  color: var(--on-primary);
+  box-shadow: 0 3px 12px rgba(99, 102, 241, 0.34);
+}
+
+.drawing-pan-status-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  background-color: var(--text-muted);
+  opacity: 0.45;
+  transition: background-color var(--transition-fast), opacity var(--transition-fast), transform var(--transition-fast);
+}
+
+.drawing-pan-toggle-btn.is-active .drawing-pan-status-dot {
+  background-color: #ffffff;
+  opacity: 1;
+  transform: scale(1.15);
+  box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.28);
+}
+
+.drawing-tool-segmented {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 3px;
+  border-radius: 12px;
+  background-color: var(--surface-elevated);
+  border: 1px solid var(--border);
+  flex: 1;
+}
+
+.drawing-seg-btn {
+  flex: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  height: 30px;
+  padding: 0 8px;
+  border-radius: 9px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-secondary);
+  cursor: pointer;
+  transition:
+    background-color var(--transition-fast),
+    color var(--transition-fast),
+    box-shadow var(--transition-fast);
+}
+
+.drawing-seg-btn:hover:not(.active) {
+  color: var(--text-primary);
+}
+
+.drawing-seg-btn.active {
+  background-color: var(--card);
+  color: var(--primary);
+  box-shadow: var(--shadow-sm);
+}
+
+.drawing-history-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+
+.drawing-icon-btn {
+  width: 30px;
+  height: 30px;
+  border-radius: 9px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--text-primary);
+  cursor: pointer;
+  transition: background-color var(--transition-fast), color var(--transition-fast);
+}
+
+.drawing-icon-btn:hover:not(:disabled) {
+  background-color: var(--surface-elevated);
+}
+
+.drawing-icon-btn:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.drawing-icon-btn.danger:hover:not(:disabled) {
+  background-color: var(--danger-soft);
+  color: var(--danger);
+}
+
+.drawing-row-bottom {
+  justify-content: center;
+  padding-top: 2px;
+  transition: opacity var(--transition-fast);
+}
+
+.drawing-row-bottom.is-muted {
+  opacity: 0.45;
+}
+
+.drawing-swatches {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.drawing-color-dot {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  border: 2px solid transparent;
+  cursor: pointer;
+  transition: transform var(--transition-fast), box-shadow var(--transition-fast);
+}
+
+.drawing-color-dot:hover {
+  transform: scale(1.12);
+}
+
+.drawing-color-dot.active {
+  transform: scale(1.16);
+  box-shadow:
+    0 0 0 2px var(--card),
+    0 0 0 4px var(--primary);
+}
+
+.drawing-divider {
+  width: 1px;
+  height: 20px;
+  background-color: var(--border);
+  margin: 0 6px;
+}
+
+.drawing-widths {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.drawing-width-btn {
+  width: 30px;
+  height: 28px;
+  border-radius: 8px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: background-color var(--transition-fast);
+}
+
+.drawing-width-btn:hover {
+  background-color: var(--surface-elevated);
+}
+
+.drawing-width-btn.active {
+  background-color: var(--primary-soft);
+  box-shadow: inset 0 0 0 1px var(--primary);
+}
+
+.drawing-width-dot {
+  border-radius: 50%;
+  background-color: var(--text-primary);
+  display: block;
+}
+
+.drawing-width-btn.active .drawing-width-dot {
+  background-color: var(--primary);
+}

@@ -206,15 +206,16 @@ export function LibraryPage({ onOpenBook }: LibraryPageProps) {
       onDragLeave={handleDragLeave}
       onDragOver={handleDragOver}
       onDrop={handleDrop}
-      style={{ position: 'relative' }}
     >
       {isDragging && <DragDropOverlay />}
 
-      <LibraryHeader />
+      <div className="library-top-sections">
+        <LibraryHeader />
 
-      {lastReadBook && <ContinueReadingCard book={lastReadBook} onOpenBook={handleOpenBook} />}
+        {lastReadBook && <ContinueReadingCard book={lastReadBook} onOpenBook={handleOpenBook} />}
 
-      <LibraryToolbar />
+        <LibraryToolbar />
+      </div>
 
       {filteredBooks.length === 0 ? (
         <LibraryEmptyState />
@@ -235,6 +236,7 @@ export function LibraryPage({ onOpenBook }: LibraryPageProps) {
           y={contextMenu.y}
           onClose={() => setContextMenu(null)}
           onOpenBook={handleOpenBook}
+          onOpenAudiobook={(book) => openBookWithPanel(book, 'audiobook')}
           onOpenNotebook={(book) => openBookWithPanel(book, 'notebook')}
           onOpenBookmarks={(book) => openBookWithPanel(book, 'bookmarks')}
           onOpenStudy={(book) => openBookWithPanel(book, 'study')}

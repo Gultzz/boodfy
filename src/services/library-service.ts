@@ -87,6 +87,13 @@ export const libraryService = {
     } catch (err) {
       console.warn('Erro ao remover anotações:', err);
     }
+
+    // Clean up per-book freehand drawings (userData/drawings/<bookId>.json)
+    try {
+      await window.electronAPI.drawingsDelete(bookId);
+    } catch (err) {
+      console.warn('Erro ao remover desenhos livres:', err);
+    }
   },
 
   async renameBook(bookId: string, newTitle: string): Promise<void> {

@@ -1,8 +1,38 @@
 .library-page {
+  position: relative;
   display: flex;
   flex-direction: column;
   height: 100%;
-  overflow: hidden;
+  overflow-y: auto;
+  overflow-x: hidden;
+  overscroll-behavior-y: contain;
+}
+
+.library-top-sections {
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 0;
+}
+
+.filter-tab-count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 18px;
+  height: 17px;
+  padding: 0 5px;
+  margin-left: 5px;
+  border-radius: 999px;
+  background-color: var(--primary-soft);
+  color: var(--primary);
+  font-size: 10.5px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.tabs-trigger.active .filter-tab-count {
+  background-color: rgba(255, 255, 255, 0.22);
+  color: inherit;
 }
 
 .library-loading {
@@ -292,20 +322,41 @@
   color: var(--accent);
 }
 
-/* Books virtualized containers */
+/* Books native CSS Grid / Flex containers (share full-page scroll, zero overlap) */
 .books-container {
-  flex: 1;
-  min-height: 0;
-  overflow-y: auto;
-  padding: 0 24px 24px;
+  flex: 1 0 auto;
+  padding: 4px 24px 36px;
 }
 
-.books-grid-container {
-  overflow-y: auto;
-}
-
+.books-grid-container,
 .books-list-container {
-  overflow-y: auto;
+  overflow: visible;
+}
+
+.books-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(185px, 1fr));
+  gap: 16px;
+  align-items: stretch;
+}
+
+.books-grid-cell {
+  min-width: 0;
+  display: flex;
+  content-visibility: auto;
+  contain-intrinsic-size: 200px 380px;
+}
+
+.books-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.books-list-row {
+  min-width: 0;
+  content-visibility: auto;
+  contain-intrinsic-size: auto 68px;
 }
 
 .library-shortcut-toast {

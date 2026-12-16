@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Bookmark as BookmarkIcon, Check, Pencil, Plus, Trash2, X } from 'lucide-react';
+import { Bookmark as BookmarkIcon, Check, Pencil, Plus, Trash2, X } from '@/components/icons';
 import {
   EMPTY_BOOK_ANNOTATIONS,
   useAnnotationsStore,

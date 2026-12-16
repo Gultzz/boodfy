@@ -11,7 +11,7 @@ import {
   Sparkles,
   Target,
   WifiOff,
-} from 'lucide-react';
+} from '@/components/icons';
 import { storage } from '@/services/storage';
 import { useAppStore } from '@/stores/useAppStore';
 import { useStudyStore } from '@/stores/useStudyStore';
@@ -19,6 +19,7 @@ import { useTranslation } from '@/stores/useI18nStore';
 import { formatPercent, getAllBookStats, getGlobalStats } from '@/services/study-service';
 import { AiConfigModal } from './AiConfigModal';
 import { QuizHistoryModal } from './QuizHistoryModal';
+import { StudyDashboardCard } from './StudyDashboardCard';
 import type { Book, BookStats, Chapter } from '@/types';
 import './StudyPage.css';
 
@@ -157,39 +158,12 @@ export function StudyPage({ onBack }: StudyPageProps) {
           </div>
         ) : (
           <div className="study-inner">
-            {/* Painel de Desempenho */}
-            <section className="study-kpis">
-              <div className="study-kpi card">
-                <span className="study-kpi-label">{t('study.avgAccuracy')}</span>
-                <strong className={hasData ? scoreClass(globalStats.accuracy) : ''}>
-                  {hasData ? formatPercent(globalStats.accuracy) : '—'}
-                </strong>
-                <span className="study-kpi-hint">
-                  {globalStats.correct}/{globalStats.total}
-                </span>
-              </div>
-              <div className="study-kpi card">
-                <span className="study-kpi-label">{t('study.chaptersMastered')}</span>
-                <strong className="good">{globalStats.chaptersMastered}</strong>
-                <span className="study-kpi-hint">
-                  / {globalStats.chaptersStudied}
-                </span>
-              </div>
-              <div className="study-kpi card">
-                <span className="study-kpi-label">{t('study.totalAttempts')}</span>
-                <strong>{globalStats.attempts}</strong>
-                <span className="study-kpi-hint">
-                  {globalStats.total} questões
-                </span>
-              </div>
-              <div className="study-kpi card">
-                <span className="study-kpi-label">{t('study.booksStudied')}</span>
-                <strong>{globalStats.booksStudied}</strong>
-                <span className="study-kpi-hint">
-                  / {books.length}
-                </span>
-              </div>
-            </section>
+            {/* Dashboard Animado de Estudo (Anel duplo-arco + Acertos/Erros + Últimas sessões) */}
+            <StudyDashboardCard
+              studyData={data}
+              globalStats={globalStats}
+              totalBooks={books.length}
+            />
 
             {/* Seletor rápido de livro para começar a estudar */}
             {books.length > 0 && (

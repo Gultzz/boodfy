@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Trash2, NotebookPen } from 'lucide-react';
+import { Trash2, NotebookPen } from '@/components/icons';
 import { ANNOTATION_COLORS, ANNOTATION_COLOR_ORDER } from '@/lib/colors';
 import { useTranslation } from '@/stores/useI18nStore';
 import type { AnnotationColor, Highlight, HighlightRect } from '@/types';

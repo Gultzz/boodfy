@@ -1,12 +1,13 @@
+import { useState } from 'react';
 import {
+  AnimatedRefreshIcon,
   Search,
   Plus,
   FolderOpen,
-  RefreshCw,
   History,
   GraduationCap,
   Settings,
-} from 'lucide-react';
+} from '@/components/icons';
 import { useLibraryStore } from '@/stores/useLibraryStore';
 import { useAppStore } from '@/stores/useAppStore';
 import { useTranslation } from '@/stores/useI18nStore';
@@ -24,6 +25,16 @@ export function LibraryHeader() {
   const refreshWatchFolder = useLibraryStore((s) => s.refreshWatchFolder);
   const watchFolder = useLibraryStore((s) => s.library.watchFolder);
   const navigateTo = useAppStore((s) => s.navigateTo);
+  const [refreshing, setRefreshing] = useState(false);
+
+  const handleRefreshFolder = async () => {
+    setRefreshing(true);
+    try {
+      await refreshWatchFolder();
+    } finally {
+      setTimeout(() => setRefreshing(false), 450);
+    }
+  };
 
   return (
     <header className="app-header library-header">
@@ -60,10 +71,10 @@ export function LibraryHeader() {
           <Button
             variant="ghost"
             size="icon"
-            onClick={refreshWatchFolder}
+            onClick={() => void handleRefreshFolder()}
             title={t('library.refreshFolder')}
           >
-            <RefreshCw size={ICON_MD} />
+            <AnimatedRefreshIcon size={ICON_MD} spinning={refreshing} />
           </Button>
         )}
         <Button variant="ghost" size="icon" onClick={() => navigateTo('study')} title={t('nav.study')}>

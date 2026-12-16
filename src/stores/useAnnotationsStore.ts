@@ -8,8 +8,38 @@ import type {
   Highlight,
   HighlightRect,
   Note,
+  PdfHighlightRect,
   ReaderViewMode,
 } from '@/types';
+
+/** Normaliza grifos PDF (novos `pdfRects[]` ou legado `rect`) em uma lista uniforme de `PdfHighlightRect`. */
+export function getHighlightPdfRects(h: Highlight): PdfHighlightRect[] {
+  if (Array.isArray(h.pdfRects) && h.pdfRects.length > 0) {
+    return h.pdfRects;
+  }
+  if (h.rect && h.rect.width > 0 && h.rect.height > 0) {
+    return [{ x: h.rect.x, y: h.rect.y, w: h.rect.width, h: h.rect.height }];
+  }
+  return [];
+}
+
+/** Constrói índice O(1) de grifos agrupados por página em memória (atualizado apenas quando há mutação). */
+export function buildHighlightsByPageMap(
+  highlights: Highlight[],
+  mode?: ReaderViewMode,
+): Map<number, Highlight[]> {
+  const map = new Map<number, Highlight[]>();
+  for (const h of highlights) {
+    if (mode && h.mode !== mode) continue;
+    const list = map.get(h.pageNumber);
+    if (list) {
+      list.push(h);
+    } else {
+      map.set(h.pageNumber, [h]);
+    }
+  }
+  return map;
+}
 
 export const EMPTY_BOOK_ANNOTATIONS: BookAnnotations = Object.freeze({
   highlights: [],
@@ -48,6 +78,7 @@ interface AddHighlightPayload {
   color: AnnotationColor;
   mode: ReaderViewMode;
   rect?: HighlightRect;
+  pdfRects?: PdfHighlightRect[];
   paragraphIndex?: number;
   startOffset?: number;
   endOffset?: number;
@@ -155,6 +186,7 @@ export const useAnnotationsStore = create<AnnotationsState>((set, get) => {
           color: payload.color,
           mode: payload.mode,
           rect: payload.rect,
+          pdfRects: payload.pdfRects,
           paragraphIndex: payload.paragraphIndex,
           startOffset: payload.startOffset,
           endOffset: payload.endOffset,

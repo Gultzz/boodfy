@@ -1,5 +1,5 @@
 import { useState, useRef, useEffect } from 'react';
-import { Tag, Plus, X, Check } from 'lucide-react';
+import { Tag, Plus, X, Check } from '@/components/icons';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { useLibraryStore } from '@/stores/useLibraryStore';

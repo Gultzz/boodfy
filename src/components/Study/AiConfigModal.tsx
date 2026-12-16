@@ -15,7 +15,7 @@ import {
   SlidersHorizontal,
   Eye,
   EyeOff,
-} from 'lucide-react';
+} from '@/components/icons';
 import { storage } from '@/services/storage';
 import { testAiConnection } from '@/services/quiz-ai';
 import type { AppSettings } from '@/types';

@@ -1,4 +1,6 @@
-import { Grid3x3, List, X } from 'lucide-react';
+import { useMemo } from 'react';
+import { Grid3x3, List, X } from '@/components/icons';
+import { getAppBookMetrics } from '@/lib/book-metrics';
 import { useLibraryStore } from '@/stores/useLibraryStore';
 import { useTranslation } from '@/stores/useI18nStore';
 import { TAG_COLORS, resolveTagColor } from '@/lib/colors';
@@ -17,7 +19,26 @@ export function LibraryToolbar() {
   const selectedTag = useLibraryStore((s) => s.selectedTag);
   const setSelectedTag = useLibraryStore((s) => s.setSelectedTag);
   const tagColors = useLibraryStore((s) => s.library.tagColors);
+  const books = useLibraryStore((s) => s.library.books);
   const allTags = useLibraryStore((s) => s.getAllTags)();
+
+  const filterCounts = useMemo(() => {
+    const counts: Record<FilterMode, number> = {
+      all: books.length,
+      reading: 0,
+      'not-started': 0,
+      completed: 0,
+      recent: 0,
+    };
+    for (const b of books) {
+      const m = getAppBookMetrics(b);
+      if (m.isCompleted) counts.completed += 1;
+      else if (m.isReading) counts.reading += 1;
+      else counts['not-started'] += 1;
+      if (b.lastReadAt) counts.recent += 1;
+    }
+    return counts;
+  }, [books]);
 
   const filters: { key: FilterMode; label: string }[] = [
     { key: 'all', label: t('library.filter.all') },
@@ -45,7 +66,8 @@ export function LibraryToolbar() {
               className={`tabs-trigger ${filter === f.key ? 'active' : ''}`}
               onClick={() => setFilter(f.key)}
             >
-              {f.label}
+              <span>{f.label}</span>
+              <span className="filter-tab-count">{filterCounts[f.key]}</span>
             </button>
           ))}
         </div>

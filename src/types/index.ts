@@ -3,12 +3,101 @@ export type TagColor =
   | 'emerald'
   | 'amber'
   | 'rose'
+  | 'sky'
   | 'blue'
   | 'violet'
   | 'orange'
   | 'teal';
 
 export type AnnotationColor = 'amber' | 'emerald' | 'indigo' | 'rose';
+
+export type DrawingTool = 'pen' | 'marker' | 'eraser';
+export type DrawingColor = 'ink' | 'indigo' | 'rose' | 'emerald' | 'amber';
+export type DrawingWidthPreset = 'thin' | 'medium' | 'thick';
+
+export type SupertonicLang = 'pt' | 'en' | 'es' | 'fr' | 'ko';
+export type AudiobookLangMode = 'auto' | SupertonicLang;
+export type AudiobookQualitySteps = 5 | 8;
+export type AudiobookSleepTimer = 'off' | 'end-of-page' | 5 | 15 | 30 | 60;
+
+export interface AudiobookSettings {
+  langMode: AudiobookLangMode;
+  /** Per-language saved speaker sid (0..9 inside voice.bin) */
+  voiceByLang: Record<SupertonicLang, number>;
+  /** UI playback speed multiplier (0.8..2.0); WAV is natively generated at 1.15x */
+  speed: number;
+  /** Diffusion steps: 5 = Fast (always default on app open), 8 = Studio (not persisted at 8) */
+  qualitySteps: AudiobookQualitySteps;
+  autoAdvancePages: boolean;
+}
+
+export interface SupertonicVoiceOption {
+  sid: number;
+  code: string; // e.g. 'F5', 'M5', 'F1', 'M2'
+  name: string;
+  gender: 'F' | 'M';
+  recommended?: boolean;
+}
+
+export interface TtsModelStatus {
+  installed: boolean;
+  downloading: boolean;
+  modelId: string;
+  modelDir: string;
+  totalBytes: number;
+  installedBytes: number;
+  nativeAvailable: boolean;
+  engineKind: 'supertonic-3' | 'web-speech-fallback';
+  engineLoaded: boolean;
+  sampleRate?: number;
+  numSpeakers?: number;
+  threads?: number;
+  lastError?: string | null;
+}
+
+export interface TtsDownloadProgress {
+  currentFile: string;
+  fileIndex: number;
+  totalFiles: number;
+  downloadedBytes: number;
+  totalBytes: number;
+  percent: number;
+  status: 'downloading' | 'completed' | 'cancelled' | 'error';
+  error?: string;
+}
+
+export interface TtsSynthesizeResult {
+  ok: boolean;
+  cancelled?: boolean;
+  cached?: boolean;
+  audioUrl?: string;
+  sampleRate?: number;
+  durationSec?: number;
+  elapsedMs?: number;
+  engine?: 'supertonic-3' | 'web-speech-fallback';
+  error?: string;
+}
+
+export interface BookDrawingStroke {
+  id: string;
+  bookId: string;
+  page: number; // 1-based
+  sourceMode: 'pdf' | 'reflow';
+  tool: 'pen' | 'marker';
+  color: DrawingColor;
+  /** Stroke thickness calibrated to a 360px reference page width */
+  width: number;
+  /** Compact normalized [x, y] pairs (0..1) relative to page content bounds */
+  points: Array<[number, number]>;
+  createdAt: string;
+}
+
+export interface PdfHighlightRect {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+}
 
 export type AppLanguage = 'pt' | 'en' | 'es' | 'zh' | 'hi' | 'fr';
 
@@ -98,6 +187,7 @@ export interface AppSettings {
   watchFolder: string | null;
   ai: AiSettings;
   reader: ReaderTypographySettings;
+  audiobook?: AudiobookSettings;
 }
 
 export type ViewMode = 'grid' | 'list';
@@ -130,8 +220,10 @@ export interface Highlight {
   pageNumber: number;
   color: AnnotationColor;
   mode: ReaderViewMode;
-  /** Retângulo normalizado para grifo visual no PDF Original */
+  /** Retângulo normalizado legado para grifo visual no PDF Original */
   rect?: HighlightRect;
+  /** Lista de retângulos word-snapped normalizados (0..1) sem sobreposição */
+  pdfRects?: PdfHighlightRect[];
   /** Índice do parágrafo e intervalo para grifo no Texto Fluido */
   paragraphIndex?: number;
   startOffset?: number;
@@ -182,7 +274,9 @@ export interface AnnotationsData {
 /** Um capítulo/seção do livro, derivado do sumário do próprio PDF */
 export interface Chapter {
   id: string;
+  index?: number;
   title: string;
+  subtitle?: string;
   startPage: number;
   endPage: number;
   /** Profundidade no sumário: 0 = capítulo principal, 1+ = subcapítulo */

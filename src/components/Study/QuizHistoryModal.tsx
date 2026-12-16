@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import { Clock, Sparkles, WifiOff, X, Timer } from 'lucide-react';
+import { Clock, Sparkles, WifiOff, X, Timer } from '@/components/icons';
 import { useStudyStore } from '@/stores/useStudyStore';
 import { useTranslation } from '@/stores/useI18nStore';
 import {
