@@ -65,15 +65,42 @@ export function LibraryPage({ onOpenBook }: LibraryPageProps) {
   }, [loadLibrary]);
 
   // Prevent default window navigation when files are dropped outside drop target
+  // and wire native Tauri v2 drag-drop events so real OS paths import cleanly
   useEffect(() => {
     const handleWindowDrag = (e: DragEvent) => e.preventDefault();
     window.addEventListener('dragover', handleWindowDrag);
     window.addEventListener('drop', handleWindowDrag);
+
+    const unlistenDrop = window.electronAPI.onFileDrop?.({
+      onEnter: () => {
+        setIsDragging(true);
+      },
+      onLeave: () => {
+        setIsDragging(false);
+        dragCounterRef.current = 0;
+      },
+      onDrop: (paths) => {
+        setIsDragging(false);
+        dragCounterRef.current = 0;
+        if (!paths.length) return;
+        void (async () => {
+          const pdfPaths = window.electronAPI.expandDroppedPaths
+            ? await window.electronAPI.expandDroppedPaths(paths)
+            : paths.filter((p) => p.toLowerCase().endsWith('.pdf'));
+          if (pdfPaths.length > 0) {
+            await libraryService.addBooks(pdfPaths);
+            await loadLibrary();
+          }
+        })();
+      },
+    });
+
     return () => {
       window.removeEventListener('dragover', handleWindowDrag);
       window.removeEventListener('drop', handleWindowDrag);
+      unlistenDrop?.();
     };
-  }, []);
+  }, [loadLibrary]);
 
   const filteredBooks = useMemo(() => {
     return filterAndSortBooks(books, filter, sort, search, selectedTag);

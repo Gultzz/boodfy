@@ -19,7 +19,7 @@ import {
 import { storage } from '@/services/storage';
 import { testAiConnection } from '@/services/quiz-ai';
 import type { AppSettings } from '@/types';
-import type { AiModelOption } from '../../../electron/preload';
+import type { AiModelOption } from '@/services/tauri-bridge';
 import './AiConfigModal.css';
 
 interface AiConfigModalProps {

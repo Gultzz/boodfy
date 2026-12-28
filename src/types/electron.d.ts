@@ -1,8 +1,8 @@
-import type { ElectronAPI } from '../../electron/preload';
+import type { BoodfyBridgeAPI } from '@/services/tauri-bridge';
 
 declare global {
   interface Window {
-    electronAPI: ElectronAPI;
+    electronAPI: BoodfyBridgeAPI;
   }
 }
 

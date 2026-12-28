@@ -36,7 +36,12 @@ async function resolveBookCoverUrl(book: Book): Promise<string | null> {
     // continua para a próxima tentativa
   }
 
-  if (book.coverDataUrl && book.coverDataUrl.startsWith('bookly-cover://')) {
+  if (
+    book.coverDataUrl &&
+    (book.coverDataUrl.startsWith('bookly-cover://') ||
+      book.coverDataUrl.startsWith('http://bookly-cover.localhost/') ||
+      book.coverDataUrl.startsWith('https://bookly-cover.localhost/'))
+  ) {
     return book.coverDataUrl;
   }
 

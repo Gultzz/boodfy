@@ -20,7 +20,9 @@ import {
 import { PALETTE } from '@/lib/colors';
 import { SUPERTONIC_TOTAL_BYTES } from '@/services/audiobook-voices';
 import { storage } from '@/services/storage';
+import { libraryService } from '@/services/library-service';
 import { useThemeStore } from '@/stores/useThemeStore';
+import { useLibraryStore } from '@/stores/useLibraryStore';
 import { useAppStore } from '@/stores/useAppStore';
 import { useReaderSettingsStore } from '@/stores/useReaderSettingsStore';
 import { useAudiobookStore } from '@/stores/useAudiobookStore';
@@ -81,6 +83,11 @@ export function SettingsPage({ onBack }: SettingsPageProps) {
       const updated = { ...settings, watchFolder: folder };
       setSettings(updated);
       await storage.saveSettings(updated);
+      const lib = await storage.getLibrary();
+      lib.watchFolder = folder;
+      await storage.saveLibrary(lib);
+      await libraryService.scanWatchFolder(folder);
+      await useLibraryStore.getState().loadLibrary();
     }
   };
 
@@ -89,6 +96,10 @@ export function SettingsPage({ onBack }: SettingsPageProps) {
     const updated = { ...settings, watchFolder: null };
     setSettings(updated);
     await storage.saveSettings(updated);
+    const lib = await storage.getLibrary();
+    lib.watchFolder = null;
+    await storage.saveLibrary(lib);
+    await useLibraryStore.getState().loadLibrary();
   };
 
   const handleFitModeChange = async (mode: FitMode) => {
@@ -654,13 +665,17 @@ export function SettingsPage({ onBack }: SettingsPageProps) {
             <div className="folder-setting">
               <div className="folder-path truncate">
                 <Folder size={18} />
-                <span>{settings?.watchFolder || 'Nenhuma pasta configurada'}</span>
+                <span>
+                  {settings?.watchFolder ||
+                    useLibraryStore.getState().library.watchFolder ||
+                    'Nenhuma pasta configurada'}
+                </span>
               </div>
               <div className="folder-actions">
                 <button className="btn btn-secondary" onClick={() => void handleSelectFolder()}>
                   {t('library.addFolder')}
                 </button>
-                {settings?.watchFolder && (
+                {(settings?.watchFolder || useLibraryStore.getState().library.watchFolder) && (
                   <button className="btn btn-ghost" onClick={() => void handleClearFolder()}>
                     {t('common.remove')}
                   </button>
@@ -687,7 +702,7 @@ export function SettingsPage({ onBack }: SettingsPageProps) {
             <h3>{t('settings.about')}</h3>
             <div className="about-info">
               <p>
-                <strong>Versão:</strong> {version || '1.0.7'}
+                <strong>Versão:</strong> {version || '1.0.9'}
               </p>
             </div>
           </section>

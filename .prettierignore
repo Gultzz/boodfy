@@ -1,6 +1,5 @@
 dist
-dist-electron
 release
 node_modules
+src-tauri/target
 *.json
-

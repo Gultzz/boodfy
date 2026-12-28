@@ -116,6 +116,8 @@ export function getLastReadBookFromList(books: Book[]): Book | null {
   return readingBooks[0] || null;
 }
 
+let initialWatchFolderSynced = false;
+
 export const useLibraryStore = create<LibraryState>((set, get) => ({
   library: { books: [], watchFolder: null, tags: [], tagColors: {} },
   progress: {},
@@ -133,12 +135,23 @@ export const useLibraryStore = create<LibraryState>((set, get) => ({
       set({ loading: true });
     }
     try {
-      const [rawLib, prog] = await Promise.all([storage.getLibrary(), storage.getProgress()]);
+      const [rawLib, prog, appSettings] = await Promise.all([
+        storage.getLibrary(),
+        storage.getProgress(),
+        storage.getSettings(),
+      ]);
       let lib = rawLib;
+
+      // Keep watchFolder synchronized between settings.json and library.json
+      const effectiveWatchFolder = lib.watchFolder || appSettings.watchFolder || null;
+      if (effectiveWatchFolder !== lib.watchFolder) {
+        lib = { ...lib, watchFolder: effectiveWatchFolder };
+        await storage.saveLibrary(lib);
+      }
 
       // Auto-migrate legacy base64 covers to local disk cache files
       try {
-        lib = await libraryService.migrateBase64CoversToDisk(rawLib);
+        lib = await libraryService.migrateBase64CoversToDisk(lib);
       } catch (err) {
         console.warn('Erro na migração de capas:', err);
       }
@@ -159,6 +172,19 @@ export const useLibraryStore = create<LibraryState>((set, get) => ({
       });
       set({ library: { ...lib, books: updatedBooks }, progress: prog });
       void get().ensureMissingCovers();
+
+      // Auto-sync configured watch folder once per app session
+      if (effectiveWatchFolder && !initialWatchFolderSynced) {
+        initialWatchFolderSynced = true;
+        void libraryService
+          .scanWatchFolder(effectiveWatchFolder)
+          .then((added) => {
+            if (added.length > 0) {
+              void get().loadLibrary();
+            }
+          })
+          .catch(() => undefined);
+      }
     } catch (err) {
       console.error('Erro ao carregar biblioteca:', err);
     } finally {
@@ -208,9 +234,12 @@ export const useLibraryStore = create<LibraryState>((set, get) => ({
     const folder = await window.electronAPI.openFolderDialog();
     if (!folder) return;
     await libraryService.scanWatchFolder(folder);
-    const lib = await storage.getLibrary();
+    const [lib, appSettings] = await Promise.all([storage.getLibrary(), storage.getSettings()]);
     lib.watchFolder = folder;
-    await storage.saveLibrary(lib);
+    await Promise.all([
+      storage.saveLibrary(lib),
+      storage.saveSettings({ ...appSettings, watchFolder: folder }),
+    ]);
     await get().loadLibrary();
   },
 

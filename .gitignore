@@ -1,10 +1,28 @@
+# Dependencies
 node_modules
+
+# Frontend build & caches
 dist
 dist-electron
 release
-*.log
-.env
+.tmp-tests
 coverage
 test-results
 playwright-report
 
+# Rust / Tauri build artifacts
+src-tauri/target
+src-tauri/gen
+
+# Platform-specific Sherpa-ONNX shared libraries (fetched automatically by scripts/fetch-sherpa-runtime.mjs)
+src-tauri/resources/sherpa/*.dll
+src-tauri/resources/sherpa/*.dylib
+src-tauri/resources/sherpa/*.so
+src-tauri/resources/sherpa/*.so.*
+
+# Logs & env
+*.log
+.env
+.env.local
+.DS_Store
+Thumbs.db

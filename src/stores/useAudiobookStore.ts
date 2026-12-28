@@ -688,10 +688,23 @@ export const useAudiobookStore = create<AudiobookState>((set, get) => {
     if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
       set({ isSynthesizing: false, engineUsed: 'web-speech-fallback' });
 
-      const utterance = new SpeechSynthesisUtterance(text);
+      const utterance = new SpeechSynthesisUtterance(prosodyPreview.ttsText || text);
       const locale = SPEECH_SYNTHESIS_LOCALE[bundle.lang] ?? 'pt-BR';
       utterance.lang = locale;
-      utterance.rate = Math.min(2.2, Math.max(0.6, realSpeed));
+
+      // Mirror expressive mood pacing & pitch even on Web Speech fallback
+      const moodScale = prosodyPreview.speed / AUDIOBOOK_BASELINE_SPEED;
+      utterance.rate = Math.min(2.2, Math.max(0.6, realSpeed * moodScale));
+      const moodPitch: Record<NarrationMood, number> = {
+        neutral: 1.0,
+        question: 1.09,
+        surprise_fear: 1.12,
+        suspense_whisper: 0.88,
+        humor_joy: 1.08,
+        sad_reflective: 0.9,
+        dialogue: 1.03,
+      };
+      utterance.pitch = get().settings.expressiveMode ? moodPitch[prosodyPreview.mood] : 1.0;
 
       const voices = window.speechSynthesis.getVoices();
       const matchingVoices = voices.filter((v) =>

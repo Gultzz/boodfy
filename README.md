@@ -4,18 +4,19 @@
 
 ### O leitor e ambiente de estudos definitivo para quem leva livros e PDFs a sério.
 
-**100% Offline · Sem Rastreamento · Feito para Alta Performance**
+**100% Offline · Sem Rastreamento · Nativo em Rust (Tauri v2)**
 
 [![Release](https://img.shields.io/github/v/release/Gultzz/boodfy?color=6366f1&style=for-the-badge)](https://github.com/Gultzz/boodfy/releases)
 [![Platform](https://img.shields.io/badge/Plataformas-Windows%20%7C%20macOS%20%7C%20Linux-0f172a?style=for-the-badge)](#download)
+[![Rust + Tauri](https://img.shields.io/badge/Core-Rust%20%2B%20Tauri%20v2-ea580c?style=for-the-badge)](#%EF%B8%8F-tecnologias-utilizadas)
 [![License](https://img.shields.io/badge/Licen%C3%A7a-MIT-10b981?style=for-the-badge)](LICENSE)
-[![Offline First](https://img.shields.io/badge/Privacidade-100%25%20Offline-blueviolet?style=for-the-badge)](#privacidade)
+[![Offline First](https://img.shields.io/badge/Privacidade-100%25%20Offline-blueviolet?style=for-the-badge)](#%EF%B8%8F-privacidade-em-primeiro-lugar)
 
 <p align="center">
-  O Boodfy não é apenas um visualizador de PDFs comum. Ele transforma qualquer livro digital em uma estação imersiva de aprendizado — combinando leitura focada, continuidade instantânea, ferramentas avançadas de estudo e integração opcional com IA local.
+  O Boodfy transforma qualquer livro ou apostila em PDF em uma estação completa de leitura, audiolivro neural offline e estudos ativos — agora reescrito em <strong>Rust + Tauri v2</strong> para iniciar mais rápido e consumir muito menos memória.
 </p>
 
-[Download Grátis](#download) • [Funcionalidades](#-funcionalidades) • [Modo Estudante](#-modo-estudante-completo) • [Diferenciais](#-por-que-o-boodfy)
+[Download Grátis](#download) • [Audiolivro Offline](#-audiolivro-offline) • [Funcionalidades](#-funcionalidades) • [Modo Estudante](#-modo-estudante) • [Desenvolvimento](#-desenvolvimento-local)
 
 </div>
 
@@ -23,97 +24,67 @@
 
 ## ⚡ Por que o Boodfy é diferente?
 
-A maioria dos leitores de PDF foi feita para assinar contratos ou visualizar documentos corporativos genéricos — eles são lentos, pesados, esquecem onde você parou e não ajudam você a reter o conhecimento.
-
-O **Boodfy foi desenhado do zero para leitores e estudantes vorazes**:
-
-- 🔒 **Zero Telemetria ou Contas Obrigatórias**: Seus livros, anotações e hábitos de estudo permanecem no seu computador.
-- ⚡ **Desempenho Extremo**: Abre livros volumosos de mais de 2.000 páginas e centenas de capítulos sem travar.
-- 🎯 **Continuidade Sem Fricção**: Toda vez que você abre um livro, ele está exatamente na página e parágrafo em que você parou.
+- 🦀 **Backend Nativo em Rust (Tauri v2)**: Instalador enxuto, abertura instantânea, streaming de PDFs por blocos de 256 KB e consumo mínimo de RAM mesmo em livros de 500 MB+.
+- 🔒 **Privacidade 100% Local**: Sem conta, sem login e sem telemetria. Seus livros, anotações, desenhos e progresso ficam apenas no seu computador.
+- 🎯 **Continuidade Sem Fricção**: Cartão *"Continuar lendo"* e atalhos na Área de Trabalho abrem exatamente na página onde você parou.
 
 ---
 
-## ✨ Funcionalidades em Destaque
+## 🎧 Audiolivro Offline
 
-### 🖼️ Atalhos de Livros na Área de Trabalho (Exclusivo)
-
-> _Abra seu livro favorito com 2 cliques na sua Área de Trabalho, como se fosse um aplicativo próprio._
-
-- Clique com o botão direito em qualquer livro da biblioteca e selecione **"Criar atalho na Área de Trabalho"**.
-- O Boodfy cria um arquivo `.ico` nativo em alta resolução (256×256) exibindo a **capa real do livro** em proporção 3D com um selo discreto do Boodfy no canto.
-- Ao clicar no atalho, o Boodfy inicializa e **abre diretamente na última página lida daquele livro específico**.
+- **Narração 100% sem internet** com motor neural **Sherpa-ONNX + Supertonic 3 Int8** integrado em processo via FFI nativo em Rust (com fallback para voz do sistema antes do download).
+- **Entonação expressiva automática**: adapta ritmo, pausas e presença vocal para perguntas, suspense, susto, humor, tristeza e diálogos, com pós-processamento DSP em Rust.
+- **Múltiplas vozes e idiomas** com detecção automática do idioma do livro (PT-BR, English, Español, Français, 한국어).
+- **Velocidade instantânea (0,8× a 2×)** sem precisar regerar áudio, **virada automática de página**, **timer para dormir** (fim da página ou 5, 15, 30, 60 min) e **mini-player flutuante**.
 
 ---
 
-### 📑 Motor de Leitura de Nova Geração
+## ✨ Funcionalidades
 
-- **Navegação Profunda por Sumário**: Extração recursiva de índices complexos, garantindo acesso imediato a todos os capítulos mesmo em livros técnicos com centenas de seções.
-- **Miniaturas em Tempo Real**: Barra lateral com visualização rápida das páginas para navegação visual fluida.
-- **Modos de Exibição & Zoom Dinâmico**: Página única, página dupla, ajuste à largura, altura e modo tela cheia sem distrações (_F11_).
-- **Busca Rápida de Texto**: Localize palavras-chave e citações com realce visual instantâneo.
-- **Temas Adaptativos**: Modo Escuro profundo (_Deep Dark_), Modo Claro suave e sincronização com as cores do seu sistema operacional.
+### 📚 Biblioteca e Organização
+- **Atalhos de livros na Área de Trabalho** com ícone 256×256 gerado a partir da capa real do livro e abertura direta na última página lida.
+- **Importação de PDFs** por seletor de arquivos, **arrastar e soltar** (arquivos ou pastas) e **sincronização automática de pasta monitorada**.
+- **Busca rápida** por título, autor ou etiqueta (tag), **filtros por status** (Todos, Lendo, Não lidos, Concluídos, Recentes), **tags coloridas**, **grade ou lista**, **sequência de leitura (ofensiva)**, **relocalizar PDF** e **menu rápido completo**.
 
----
+### 📑 Leitura, Marcações e Desenho
+- **Modo PDF original** com animação 3D de virada de página e **Modo Texto Fluido** com controle de fonte e espaçamento.
+- **Zoom suave**, **modo foco sem distrações**, **tela sempre ativa**, **sumário hierárquico**, **miniaturas** e **tema das páginas independente do tema do aplicativo**.
+- **Marca-texto em 4 cores** (Destaque, Ideia-chave, Revisar, Importante), **desenho livre sobre as páginas** (caneta, marca-texto, borracha, desfazer/refazer, mover tela e ocultar desenhos), **caderno de anotações** ligado aos trechos exatos e **marcadores coloridos**.
 
-### 🎓 Modo Estudante Completo
+### 🎓 Modo Estudante
+- **Quizzes por capítulo específico**, funcionando **100% offline** ou com **IA opcional** (Google Gemini, OpenAI, Groq, OpenRouter ou Ollama local).
+- **Correção imediata com explicação**, **revisão completa**, **histórico de quizzes** e **painel de desempenho** (precisão média, capítulos dominados e tentativas).
+- Chaves de API protegidas localmente com criptografia nativa do sistema (DPAPI no Windows).
 
-Transforme a leitura passiva em **retenção ativa** de conteúdo:
-
-| Recurso                      | Descrição                                                                                                                                                 |
-| :--------------------------- | :-------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 🗂️ **Flashcards Integrados** | Crie cartões de repetição espaçada vinculados ao livro que está lendo. Revise conceitos-chave com sistema de virada dinâmica e acompanhamento de domínio. |
-| 📝 **Smart Notes**           | Anote percepções, resumos de capítulos e citações importantes diretamente na barra lateral, sem precisar alternar para outro app de notas.                |
-| ❓ **Quizzes de Fixação**    | Teste sua compreensão gerando perguntas e respostas para avaliar se o conteúdo foi realmente assimilado.                                                  |
-| ⏱️ **Pomodoro Timer**        | Temporizador de foco e intervalos integrado na tela de leitura, permitindo manter sessões de estudo disciplinadas sem sair do livro.                      |
-
----
-
-### 🧠 Inteligência Artificial (Opcional & Privada)
-
-Quer um assistente para resumir parágrafos difíceis, explicar conceitos ou criar flashcards automaticamente?
-
-- Suporte a modelos **100% Locais via Ollama** (Llama 3, DeepSeek, Qwen) — sem enviar nenhum dado para a internet.
-- Suporte a provedores de nuvem rápidos como **Google Gemini**, **Groq** e **OpenRouter**.
-- Suas chaves de API são armazenadas com **criptografia nativa do sistema operacional** (`safeStorage`).
+### 🎨 Personalização
+- **6 idiomas** com troca instantânea (Português, Inglês, Espanhol, Chinês, Hindi e Francês).
+- **3 temas visuais** (Escuro AMOLED, Claro e Sépia) com prévia visual e opção de seguir o sistema.
 
 ---
 
-### 📊 Hábitos e Métricas de Leitura
+## 🚀 Download
 
-- **Ofensivas Diárias (Streaks)**: Acompanhe sua consistência diária de leitura.
-- **Histórico & Progresso**: Saiba exatamente quanto tempo você dedicou a cada livro, páginas lidas por sessão e porcentagem concluída.
-- **Organização por Tags & Categorias**: Filtre sua biblioteca por assunto, prioridade, status de leitura ou tags personalizadas.
-- **Drag & Drop e Monitor de Pastas**: Basta arrastar PDFs para dentro do app ou selecionar uma pasta do seu computador para indexação automática.
+Baixe a versão mais recente na aba de [Releases](https://github.com/Gultzz/boodfy/releases):
 
----
-
-## 🚀 Como Baixar e Usar
-
-### Download Direto
-
-Baixe a versão mais recente pronta para uso na aba de [Releases](https://github.com/Gultzz/boodfy/releases):
-
-- **Windows**: `boodfy-setup.exe` (Instalador com suporte a atalhos e protocolo nativo)
-- **Linux**: `boodfy.AppImage` / `.deb`
-- **macOS**: `boodfy.dmg`
+- **Windows**: `Boodfy_*_x64-setup.exe` (NSIS) ou `.msi`
+- **macOS**: `Boodfy_*.dmg`
+- **Linux**: `Boodfy_*.AppImage`, `.deb` ou `.rpm`
 
 ---
 
 ## 🛠️ Tecnologias Utilizadas
 
-O Boodfy foi construído aliando estabilidade de sistemas com uma experiência de interface moderna:
-
-- **Core & Runtime**: [Electron](https://www.electronjs.org/) + [Node.js](https://nodejs.org/)
-- **Frontend**: [React 19](https://react.dev/) + [TypeScript](https://www.typescriptlang.org/) + [Vite](https://vitejs.dev/)
-- **Motor de Renderização PDF**: [PDF.js](https://mozilla.github.io/pdf.js/)
-- **Gerenciamento de Estado**: [Zustand](https://github.com/pmndrs/zustand)
-- **Ícones & Estilização**: [Lucide Icons](https://lucide.dev/) + CSS Modular com aceleração por hardware
+- **Core Nativo**: [Rust](https://www.rust-lang.org/) + [Tauri v2](https://v2.tauri.app/)
+- **Audiolivro Neural**: [Sherpa-ONNX C-API](https://github.com/k2-fsa/sherpa-onnx) + Supertonic 3 Int8 + DSP WAV em Rust
+- **Frontend**: [React 18](https://react.dev/) + [TypeScript](https://www.typescriptlang.org/) + [Vite](https://vitejs.dev/)
+- **Renderização PDF**: [PDF.js](https://mozilla.github.io/pdf.js/) com streaming sob demanda em blocos de 256 KB
+- **Estado**: [Zustand](https://github.com/pmndrs/zustand)
 
 ---
 
 ## 💻 Desenvolvimento Local
 
-Se você deseja contribuir ou rodar o projeto a partir do código-fonte:
+Pré-requisitos: **Node.js 20+** e **Rust (`rustup` / `cargo`)** (+ Build Tools C++ no Windows).
 
 ```bash
 # 1. Clone o repositório
@@ -123,33 +94,40 @@ cd boodfy
 # 2. Instale as dependências
 npm install
 
-# 3. Inicie em modo de desenvolvimento
-npm run dev
+# 3. Inicie em modo de desenvolvimento (baixa automaticamente o runtime Sherpa-ONNX da sua plataforma)
+npm run tauri:dev
 
-# 4. Validar tipos e padrões de código
+# 4. Validar tipos, lint e testes (frontend + Rust)
 npm run check-all
+cargo test --manifest-path src-tauri/Cargo.toml
 
 # 5. Compilar o instalador de produção
-npm run build
+npm run tauri:build
 ```
+
+### Publicando uma nova Release no GitHub
+
+```bash
+# Atualiza a versão sincronizada em package.json, tauri.conf.json e Cargo.toml
+npm run version:set -- 2.0.0
+git add package.json src-tauri/tauri.conf.json src-tauri/Cargo.toml src-tauri/Cargo.lock
+git commit -m "chore(release): bump version to v2.0.0"
+git tag v2.0.0
+git push origin master --tags
+```
+
+O workflow [release.yml](.github/workflows/release.yml) gera e publica automaticamente os instaladores para **Windows, macOS e Linux** na aba Releases.
 
 ---
 
 ## 🛡️ Privacidade em Primeiro Lugar
 
-O Boodfy foi criado com o princípio de soberania de dados:
-
 1. **Nenhum livro seu é enviado para servidores externos.**
-2. Todas as capas, anotações, histórico de leitura e atalhos residem unicamente no diretório de dados local do seu usuário.
-3. Se você optar por usar IA local (Ollama), até mesmo a inteligência artificial roda na GPU/CPU do seu próprio computador.
+2. Todas as capas, anotações, desenhos, histórico e atalhos ficam somente no diretório de dados local do seu sistema.
+3. O audiolivro neural e o gerador offline de quizzes funcionam 100% sem internet; se optar por IA local (Ollama), até a IA roda apenas no seu computador.
 
 ---
 
 ## 📄 Licença
 
 Distribuído sob a licença **MIT**. Veja [`LICENSE`](LICENSE) para mais detalhes.
-
-<div align="center">
-  <sub>Desenvolvido com carinho para quem ama aprender através dos livros.</sub>
-</div>
-

@@ -1,104 +1,57 @@
 {
   "name": "boodfy",
   "version": "1.0.9",
-  "description": "Leitor pessoal de livros PDF com Modo Estudante e IA",
-  "main": "dist-electron/main.js",
+  "description": "Leitor pessoal de livros PDF em Rust (Tauri v2) com Audiolivro Offline e Modo Estudante",
   "author": {
     "name": "Gustavo Schultz",
     "email": "gustavo.schulr@gmail.com"
   },
   "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Gultzz/boodfy.git"
+  },
+  "private": true,
+  "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "tsc && vite build && electron-builder",
-    "build:vite": "tsc && vite build",
+    "build": "tsc --noEmit && vite build",
+    "build:vite": "tsc --noEmit && vite build",
     "preview": "vite preview",
-    "lint": "eslint . --ext .ts,.tsx --max-warnings 0",
-    "lint:fix": "eslint . --ext .ts,.tsx --fix",
-    "format": "prettier --write \"src/**/*.{ts,tsx,css}\" \"electron/**/*.ts\"",
-    "format:check": "prettier --check \"src/**/*.{ts,tsx,css}\" \"electron/**/*.ts\"",
+    "tauri": "node scripts/run-tauri.mjs",
+    "tauri:dev": "node scripts/run-tauri.mjs dev",
+    "tauri:build": "node scripts/run-tauri.mjs build",
+    "fetch:sherpa": "node scripts/fetch-sherpa-runtime.mjs",
+    "version:set": "node scripts/set-version.mjs",
     "typecheck": "tsc --noEmit",
-    "test": "node tests/run-tests.mjs",
-    "check-all": "npm run typecheck && npm run lint"
+    "lint": "eslint . --ext .ts,.tsx --max-warnings 0",
+    "check-all": "npm run typecheck && npm run lint && npm test",
+    "test": "node tests/run-tests.mjs"
   },
   "dependencies": {
     "@fontsource-variable/inter": "^5.3.0",
     "@phosphor-icons/react": "^2.1.10",
-    "@tanstack/react-virtual": "^3.14.22",
-    "lucide-react": "^0.468.0",
+    "@tanstack/react-virtual": "^3.15.4",
+    "@tauri-apps/api": "^2.2.0",
     "pdfjs-dist": "4.8.69",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
     "react-pdf": "^9.2.1",
-    "sherpa-onnx-node": "^2.0.4",
     "zustand": "^5.0.16"
   },
   "devDependencies": {
     "@eslint/js": "^9.16.0",
+    "@tauri-apps/cli": "^2.2.7",
     "@types/react": "^18.3.12",
     "@types/react-dom": "^18.3.1",
     "@vitejs/plugin-react": "^4.3.4",
-    "electron": "^33.2.1",
-    "electron-builder": "^25.1.8",
     "eslint": "^9.16.0",
     "eslint-config-prettier": "^9.1.0",
     "eslint-plugin-react-hooks": "^5.1.0",
-    "eslint-plugin-react-refresh": "^0.4.16",
-    "globals": "^15.13.0",
-    "prettier": "^3.4.2",
+    "eslint-plugin-react-refresh": "^4.3.4",
+    "globals": "^15.1.0",
     "typescript": "^5.7.2",
     "typescript-eslint": "^8.17.0",
-    "vite": "^6.0.3",
-    "vite-plugin-electron": "^0.28.8",
-    "vite-plugin-electron-renderer": "^0.14.6"
-  },
-  "build": {
-    "appId": "com.boodfy.app",
-    "productName": "Boodfy",
-    "directories": {
-      "output": "release"
-    },
-    "files": [
-      "dist/**/*",
-      "dist-electron/**/*"
-    ],
-    "asarUnpack": [
-      "node_modules/sherpa-onnx-node/**/*",
-      "node_modules/sherpa-onnx-*/**/*"
-    ],
-    "win": {
-      "target": [
-        "nsis"
-      ],
-      "icon": "public/icon.png"
-    },
-    "nsis": {
-      "oneClick": false,
-      "allowToChangeInstallationDirectory": true,
-      "installerLanguages": [
-        "pt_BR"
-      ],
-      "language": "1046"
-    },
-    "mac": {
-      "target": [
-        "dmg",
-        "zip"
-      ],
-      "icon": "public/icon.png",
-      "category": "public.app-category.education",
-      "identity": null
-    },
-    "linux": {
-      "target": [
-        "AppImage",
-        "deb",
-        "tar.gz"
-      ],
-      "icon": "public/icon.png",
-      "category": "Utility",
-      "maintainer": "Gustavo Schultz <gustavo.schulr@gmail.com>"
-    }
-  },
-  "productName": "Boodfy"
+    "vite": "^6.0.3"
+  }
 }
