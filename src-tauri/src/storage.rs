@@ -264,10 +264,10 @@ pub fn file_expand_dropped_paths(paths: Vec<String>) -> Vec<String> {
 /// Returns the filename WITHOUT the `.pdf` extension (matching Electron `path.basename(p, '.pdf')`).
 #[tauri::command]
 pub fn file_get_name(file_path: String) -> String {
-    let path = Path::new(&file_path);
-    let base = path
-        .file_name()
-        .and_then(|s| s.to_str())
+    let base = file_path
+        .rsplit(['/', '\\'])
+        .next()
+        .filter(|s| !s.is_empty())
         .unwrap_or(&file_path);
     if base.len() > 4 && base[base.len() - 4..].eq_ignore_ascii_case(".pdf") {
         base[..base.len() - 4].to_string()
