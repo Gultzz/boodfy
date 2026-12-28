@@ -1,6 +1,6 @@
 {
   "name": "boodfy",
-  "version": "1.0.9",
+  "version": "2.0.0",
   "description": "Leitor pessoal de livros PDF em Rust (Tauri v2) com Audiolivro Offline e Modo Estudante",
   "author": {
     "name": "Gustavo Schultz",

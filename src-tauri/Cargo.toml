@@ -1,6 +1,6 @@
 [package]
 name = "boodfy-rust"
-version = "1.0.9"
+version = "2.0.0"
 description = "Boodfy Desktop em Rust (Tauri v2)"
 authors = ["Gustavo Schultz"]
 edition = "2021"
